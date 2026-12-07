@@ -1,0 +1,201 @@
+---
+description: The resume rules the agent follows - bullet check, metrics, master resume, job descriptions, fit check, tailoring, summary, ATS and evaluation. Use when writing agent steps, prompts or rule checks.
+globs: src/agent/**, src/rules/**
+alwaysApply: false
+---
+
+# Resume rules
+
+Source of truth: docs/RULES.md (the full "Resume Bullet Quality Rules"). This file is a summary; if they disagree, docs/RULES.md wins: ask before coding.
+
+## Bullet check, Stage 1: accomplishments
+
+Applies to any described work: jobs, volunteering, projects, coursework, research. A degree on its own is skipped.
+
+A bullet needs an **accomplishment** (what would be different without the person) plus a **duty**, stated or implied. A duty is implied when a reader can picture what the person did.
+- Passes: "Created a WCAG-compliant design system, cutting design operations time by 6 weeks."
+- Fails: "Saved $80K annually." Ask: "What did you do to achieve this?"
+
+Accomplishment types (match on meaning, not words): Creating, Improving, Increasing, Decreasing, Removing, Aligning, Winning, Developing People, Preventing, Recovering, Discovering, Sustaining, Recognition. The bullet must make clear who or what it affected.
+
+Shared work: "helped" is allowed if the bullet says what the person specifically did. Leadership actions (setting strategy, restructuring, choosing a platform) count as a specific part, like Creating. A result during their tenure ("Revenue grew 40%") asks what they did that drove it.
+
+Readability: borderline fails. Industry-standard terms (Kubernetes, HIPAA, SOC 2, Salesforce, CPR) pass. Internal names pass only if the bullet makes sense without them ("Built Nucleus, cutting..." asks what Nucleus is).
+
+Accomplishments per bullet: 1–2 pass, 3 is a warning, 4+ rejected (suggest splitting). Descriptors like "AI-ready" don't count.
+
+Specific, not generic (warning only): if the bullet could sit unchanged on another person's resume (no specific product, system, users or team; abstract nouns like "solutions", "stakeholders", "various initiatives"; a banned phrase), ask what it was about. Never invent a detail. Warning example: "Improved processes to drive efficiency across teams." → ask which process and who used it.
+
+| Outcome | Message |
+| --- | --- |
+| Missing accomplishment | What would be different if you hadn't been there? |
+| Missing duty | What did you do to achieve this? |
+| Unclear part | What part did you do? |
+| Unclear term | What is this name? |
+| Too many accomplishments | Warning at 3, rejected at 4+; suggest splitting |
+
+Honors and promotions only need to say who gave them. No other Stage 1 or 2 rule applies.
+
+## Bullet check, Stage 2: metrics (code where possible)
+
+- No number: quantitative by nature → ask for the number; qualitative → pass; borderline → warning, ask if something could be counted (time saved, people affected).
+- Impossible values (reduce by >100%) → rejected.
+- Unit doesn't fit the verb ("Improved design operations by 6 weeks") → flag: 6 weeks faster, or from X to Y weeks?
+- Number direction doesn't match the type (a Decreasing bullet whose number went up) → flag.
+- Contradictions ("Cut costs 50%, from $100K to $90K") → flag: which is right?
+- Out of scale for the role (an intern who saved $10M) → ask once; accept the answer.
+- Scope numbers ("Managed a $2M budget", "Led 500 engineers") are not the metric and skip the round-number check; they are not a weakness. Rankings are results. Volume ("60 tickets a day") asks how it compares to the team average or target.
+- Precise numbers (19.9%, 47, $83,400) are assumed calculated. Round result numbers (ending in 0 or 5, whole $K or $M) ask: actual or estimated? Estimates show with a tilde: ~20%.
+- Optional suggestions that never block: baseline, timeframe.
+- Confidentiality is per job: suggest percentages or ratios instead of raw figures, and skip baseline suggestions.
+
+Decisions carry over between checks (kept as is, estimate answered). Editing a bullet makes a new version and clears its decisions.
+
+## Building the master resume
+
+Holds accomplishment bullets and skills only; summaries and objectives are skipped.
+
+Ways in: upload a resume (PDF, Word, pasted text, LinkedIn export), upload other artifacts (portfolios, work samples), add by hand (jobs, bullets, talk a bullet through, brainstorm a job).
+
+Upload: keep wording exactly; fix only file artifacts (broken wraps, hyphenation, bullet symbols). Each title at a company is its own job. Volunteering, projects and research are checked as work. Paragraphs split into bullets at sentences, confirmed by the person. Missing dates are flagged, never guessed. Scanned text is flagged where uncertain. Contact details are stored. The person reviews everything before it's saved.
+
+Artifacts: link each case study to its job. Skills are stated or inferred; inferred skills need visible evidence, tools only when named, no levels, and go to the Inferred section. Draft bullets use only details in the artifact, go to Inferred and through the bullet check.
+
+Inferring skills (Inferred section):
+- Only from the person's own part. If an artifact shows AI help or teamwork, or the person says so, ask what they did: decided, directed, edited or made. Infer only from that part. Directing counts as its own skills (product direction, AI collaboration), never as the hands-on skill. Tool skills need the person to have used the tool.
+- Always with proof in a bullet: link the existing bullet that shows it, or offer Talk it through or a draft bullet. Add the skill together with its proof.
+- In the market's words: name skills in the terms of the person's target postings and past job profiles when the meaning is the same; evidence keeps the person's own words.
+- Ranked by proof (strong or moderate) and by how much the target values it. Proof describes evidence, never a level.
+- From conversations too: skills mentioned in Talk it through, Brainstorm or Form plan go to Inferred with the quote as evidence.
+
+Skills list: one per master resume, each skill once with a record of which jobs show it. A listed skill no job shows is "listed, not yet shown".
+
+Merging: same company and title merges the job. Never assume two bullets or skills are the same: group possible matches and ask. Only a yes merges.
+
+When checks run: on open (whole master resume), on demand, on upload (only what was added, if "check after upload" is ticked).
+
+## Target roles (per master resume, optional)
+
+A target decides what the agent focuses on first, never what is stored. Offered once when a master resume is created; editable anytime; never appears on a resume.
+- Best input: 2–3 example job descriptions, each analyzed like any posting and combined into one target profile (skills and themes weighted by how many postings share them, plus a level). A typed role and level also works; the agent says it has less to go on and suggests adding a posting.
+- Changes: coaching order (what the target weighs most first); questions (scope, methods, leadership the target values); likely gaps (must-haves in at least 2 example postings with no matching bullet or skill); level checks also compare with the target level; when creating a tailored resume, the master whose target best matches the posting is suggested.
+- Never: leaving work out (everything is stored and checked the same way); wording changes except accepted suggestions under the wording rules below.
+- Changing a target re-ranks coaching and likely gaps. Earlier bullet decisions carry over.
+
+## Gaps on the master resume
+
+Each master resume has its own Gaps section: likely gaps from its target, and recurring gaps from fit checks run against it. Each offers Add experience or Form plan. Home keeps the cumulative recurring gaps across all master resumes. Closing a gap in one place updates both.
+
+## Learning from tailoring ("Make it stand out")
+
+Tailored resumes show what employers ask for. Suggestions on the master resume are ranked by how many tailored resumes they affect:
+- A bullet picked often but with no result → offer Talk it through.
+- A bullet adapted heavily every time → offer a clearer master version.
+- A theme employers ask for that a bullet shows but doesn't say → offer clearer wording.
+- A must-have missing across fit checks → shown in Gaps.
+
+Wording rules (also apply to Target roles): same meaning, never stronger, no new facts or numbers; an employer's term only when it means the same thing; no 3+ word phrases from postings except skill names; nothing changes until the person accepts; the accepted version is a new version and goes through the bullet check; declined suggestions aren't offered again unless the bullet is edited or a new pattern appears.
+
+## Analyzing a job description
+
+Input by link, upload or paste; wording kept exactly. For a link, always say what was read first: read in full (name it, count items, show text), read in part (name what's missing, ask to paste it), couldn't read (ask to paste or upload), wrong page (job list, login, expired: ask which role). Never analyze a partly read posting unless the person confirms.
+
+Ignore boilerplate (benefits, EEO, "fast-paced"). "About us" goes to company research. Sort by meaning, not headings.
+
+Must-haves: "required", "must", "you have", "you bring", "minimum", years as a minimum, an unlabeled qualifications list. Nice-to-haves: "preferred", "bonus", "a plus", "ideally", "familiarity with", all responsibilities. "X or equivalent experience" is a must-have met either way.
+
+Skills (tools, methods, certifications) vs themes (work or outcomes). Qualifications default to skills, responsibilities to themes. Skills inside a responsibility become nice-to-have skills.
+- Skill model: capability (the keyword), examples, how many it needs, qualifiers (years, depth, context). "like / such as / e.g. / including" = examples, any one or a similar one counts. "or / one of / /" = alternatives. "X or equivalent" = X preferred. "and" or a plain list = each required. Synonyms and acronyms grouped; posting wording saved. Generic phrases get low weight.
+- Theme model: work (duty), likely accomplishment types, who benefits.
+
+Weighting: higher in a list counts more; a theme in both responsibilities and qualifications counts more.
+
+Seniority: title words, scope verbs (count most), years, scale, reports to → entry, mid, senior, lead or manager, director, executive, with evidence. Mixed signals are flagged, not averaged.
+
+Likely problem behind the hire (up to 3, ranked, with wording, always "likely"): build from the ground up → Creating; scale or grow → Increasing, Aligning; streamline or reduce → Decreasing, Removing; rebuild or turn around → Recovering; compliance or risk → Preventing; maintain or reliability → Sustaining. No clear signal: say so.
+
+Company research: confirm the company from posting details, ask if unsure. No company name: skip and say so. Look up what they do, size and stage, last ~12 months of news, mission and values language. Every fact has a source and date; flag conflicts and old info. Never research individuals. Research words never become keywords.
+
+The person can review and correct the job profile before tailoring.
+
+## Fit check (code)
+
+Compare count AND percentage of must-haves covered; use the lower tier.
+
+| Fit | Missing | Covered | Agent does |
+| --- | --- | --- | --- |
+| Great | 0–2 | 80%+ | Goes straight to tailoring |
+| Good | 3–5 | 60–79% | Names missing areas, asks about experience to add, suggests things people forget |
+| Weaker | 6+ | <60% | Asks why they're applying; suggests a second master resume |
+
+Things people forget: side projects, freelance, volunteering; training and certifications in progress; informal work (covering for a manager, training new hires, go-to person for a tool); occasional or past tools; student and community groups. Anything new goes through the bullet check.
+
+Level: below or one above is ignored. Two or more above asks (experience not yet added, or a stretch?) without lowering the tier.
+
+Different field with a high skills match: check whether top themes have bullets that can match within the adapting rules. If not, explain and ask: add to this master or start a new one. A second master gets transferable bullets in its Inferred section, translated truthfully, never upgraded.
+
+## Tailoring
+
+The master resume never changes. No page limit. Reverse chronological. Include a job only if it ended within the last 10 years (firm).
+
+Bullets per job: most recent job up to 5 (when two overlap, the more relevant counts as most recent); every other job up to 3. Honors sit under their job or school and count toward its limit. Avoid bullets that repeat a pattern already shown.
+
+Score each bullet ~60% relevance, ~40% strength; recency doesn't count.
+- Relevance: must-have skill or top theme (most); accomplishment type tied to a likely problem; nice-to-haves or lower themes (less).
+- Strength: a result number (calculated slightly above estimated; qualitative not penalized); size of impact for the role; Ready above kept-with-warnings; rankings and honors.
+The person sees why each bullet was picked and can swap, pin or reorder; their choices stay.
+
+Projects and volunteering: with a real external client → main experience in date order; without → under education. Otherwise optional "Additional Experience" section (renamable), same limits.
+
+Adapting bullets, allowed: move the most relevant part to the front; drop a second accomplishment that doesn't matter here; use the employer's skill term when it means the same thing (a general word becomes a specific tool only if recorded at that job); combine two bullets from the same job (facts exact, numbers never added or averaged, max 2 accomplishments).
+Not allowed: new facts or numbers, upgrades, 3+ word phrases from the posting (except skill names), banned terms. Re-run the bullet check. If a heavy rewrite is needed, pick a different bullet. Save adapted versions with the tailored resume.
+
+Skills section: always included, ~15–25 skills in 3–5 role-fitting categories (up to ~30 for technical roles); bundles count as one; drop the lowest-scoring first. Ordered by provability and relevance. Soft skills and spoken languages allowed. No proficiency levels. Basic tools only when relevant. Bundle related skills ("Prototyping (Penpot, Framer)"). Old or in-progress skills only if the person confirms.
+
+Education: bullets only when school shows needed skills the experience doesn't; otherwise school, degree, field. No dates. Certifications at the bottom.
+
+## Summary
+
+Find the 3 strongest strengths for this role. Each must prove they can do the job (matches something high-weight) and set them apart (results, rare combinations, aimed at the likely problem). A strength is a pattern across bullets, ideally across jobs; show the bullets and skills behind each; the person can swap any. The 3 cover different ground. Never generic qualities.
+
+Not enough patterns: patterns first, then single strong bullets, then brainstorming (new material goes through the bullet check).
+
+Rules: exactly 3 sentences, ~60 words, none over ~25. Sentence 1 = identity plus the strength that best fits the problem. One pattern per sentence. At least one specific example from a bullet, number copied exactly. No new facts, no upgrades, level matches evidence. Overqualified → lead with hands-on strengths without hiding level. Career changers → translate truthfully ("managed a classroom of 30" → "trained and coordinated groups of 30", never "managed a team"). No "I". Present tense for identity, past for results. Never name the company. At most 2–3 skill names, used through evidence. No 3+ word phrases from the posting. Swap test for clichés. Show, don't name, qualities.
+
+Banned terms: two lists (summary, bullets), built-in plus the person's own, each term can have a preferred replacement. Flag and offer the replacement; never swap automatically. Warn if a replacement is itself banned or overclaims.
+
+The person can edit the summary; re-check, but findings are warnings only.
+
+## Whole-resume check (code), after tailoring and after any edit
+
+| Check | Rule | Action |
+| --- | --- | --- |
+| Opening verbs | Same first verb more than twice (honors exempt) | From the 3rd use, swap a same-meaning synonym, never stronger; show it |
+| Repeated words | Notable word or phrase more than twice (skill names, common words exempt) | Swap from the 3rd use; show it |
+| Same result twice | Same number and outcome in two bullets (summary exempt) | Ask if same; if yes keep the higher-scoring |
+| Number style | "20%", "$950", "$80K", "$1.2M", digits, ~ for estimates | Fix automatically; show it |
+| Tense | Present for ongoing current work; past for results and past jobs | Fix as a light edit; show it |
+| Claims backed by dates | Summary years and level can't exceed what dates and bullets show | Flag |
+| Must-haves visible | Every covered must-have appears in summary, a bullet or skills | Flag "Listed, but not shown in a bullet" |
+| Likely problem early | One of the most recent job's top 2 bullets matches the #1 problem or top theme | Suggest a reorder (pinned stay) |
+| Keyword balance | Each top must-have skill 1–3 times | Flag 4+ as stuffing |
+| Variety | No accomplishment type in more than half the bullets | Suggest a close-scoring bullet of another type |
+
+## ATS match (code)
+
+Target 80% of must-have skills, shown as an estimate. Search the posting's exact skill names in summary, bullets, skills, education. Show ATS % for must-haves plus nice-to-haves found, separate from the score out of 100. Use the posting's term where it means the same thing. Spell out acronyms once: "Search engine optimization (SEO)". Skills not in the master resume are never added: list them as gaps with an offer to brainstorm.
+
+## Evaluate and iterate
+
+A separate evaluator sees only the master resume, job profile and tailored resume. It can't add facts; fixes that need information become questions.
+
+1. Truthfulness first: every claim traces to the master resume. Unsupported agent additions are removed automatically. The person's own additions get a warning and an offer to add them to the master resume via the bullet check.
+2. Score 5 areas, 1–5 each, 4+ passes, with a specific fix below 4: Fit, Strength, Differentiation (including the generic check), Clarity, Skim test (7 seconds on the top third).
+Generic check (part of Differentiation, warnings only). Two tests on every summary line and bullet, and on the resume as a whole:
+- Person swap: could this line sit unchanged on another candidate's resume? Signs: no specific product, system, users or team; abstract nouns; a duty with no outcome; a banned phrase.
+- Job swap: would this resume look the same for a different job with the same title? Signs: top third doesn't address the #1 likely problem; the summary's first sentence could open any application; the most recent job's top bullets don't match the top themes.
+The evaluator must quote the generic words and name the failed test. Job swap fixes come first (reorder, pick a closer bullet, lead the summary with the strength that fits the problem). Person swap fixes are questions to the person; never invent a detail. Lines kept as is aren't flagged again in the same resume.
+
+3. The writer applies fixes; repeat. At most 3 rounds; stop early when all pass or a round doesn't improve.
+
+The person sees one score out of 100 (5 areas × 20) plus what remains, each with its fix or question. They always review before it's final, including changes from the master resume. Any edit re-runs the truthfulness and whole-resume checks (warnings, except agent-added unsupported claims are still removed).

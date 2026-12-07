@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+build/
+
+# secrets: never commit keys
+.env
+.env.local
+.env.*.local
+
+# logs and OS files
+*.log
+.DS_Store
+
+# Supabase local files
+supabase/.branches/
+supabase/.temp/
+
+# tests, Vercel, and TypeScript build info
+/coverage
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+*.pem

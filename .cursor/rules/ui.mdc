@@ -1,0 +1,43 @@
+---
+description: Layout and accessibility rules from the mockups. Use when building pages and components.
+globs: src/app/**/*.tsx, src/components/**/*.tsx
+alwaysApply: false
+---
+
+# UI rules
+
+Match the mockup screenshot for the screen in `docs/mockups/`. The look is a neutral wireframe; keep colours and type in Tailwind theme tokens so the design system can replace them later.
+
+## Layout
+
+- Important buttons sit on the left, never right-aligned. In a row of actions, the primary one comes first.
+- No cards for lists of master resumes: the master resume page opens the default directly, with a switcher.
+- One shared nav on every signed-in page: Home, Master resume, Tailored resumes, and Account on the right with initials.
+- No repeated numbers or duplicate entry points on the same page.
+- Home has no charts, so it reads the same at 10 or 170 applications.
+- Use accordions for groups that are reviewed one at a time (roles in Upload review), with counts in the header like "5 bullets · 2 to review".
+- Every empty area says what will appear there and offers the one next step.
+- Errors: a short plain message and Try again.
+
+## Dialogs
+
+- Say what will be lost and what stays.
+- The safe choice comes first and has focus when the dialog opens. Delete buttons are red.
+- Cancel while editing asks "Discard your changes?" only when something changed.
+- Deleting the account needs a checkbox: "I understand this can't be undone."
+
+## Accessibility
+
+- Click targets at least 44 px tall.
+- Icon-only buttons have an `aria-label`.
+- Radio-style choices (chips, pick one) use `role="radiogroup"` and `role="radio"` with `aria-checked`.
+- Accordions use a `button` with `aria-expanded`.
+- Every input has a visible label. Hints use `aria-describedby`.
+- Spinners respect `prefers-reduced-motion`.
+- Status messages use `role="status"`; errors use `role="alert"`.
+
+## Copy
+
+- Buttons say Create, not New. Labels stay short (Upload document, Talk it through).
+- Status values come from the fixed list in product.mdc.
+- Location is city and state or region only. Never ask for a street address.

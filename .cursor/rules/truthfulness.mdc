@@ -1,0 +1,30 @@
+---
+description: Truthfulness rules the agent and the code must never break. Applies to everything.
+alwaysApply: true
+---
+
+# Truthfulness (non-negotiable)
+
+These rules apply to prompts, agent code, rule checks, sample data and UI copy.
+
+1. **The agent never supplies or changes a number.** Only the person provides figures. Numbers are copied exactly, including `~` for estimates. Never add, average, total or round them.
+2. **No upgrades.** Never strengthen a contribution: "helped" never becomes "led", "contributed to" never becomes "owned". Synonyms must have the same meaning, never stronger.
+3. **The master resume is the only source of facts** for tailored resumes and summaries: facts, numbers, tools, skills, level and years must all trace to it.
+4. **Ask, don't fill.** When information is missing, the agent asks the person a question. It never invents a detail to make a bullet pass.
+5. **Nothing reaches the master resume without the person's yes.** Uploads, inferred skills, draft bullets and conversation results wait for review. Merges happen only after the person says two items are the same.
+6. **The master resume never changes during tailoring.** Tailored resumes store their own copy.
+7. **Inferred skills need evidence** a reader could see. Tools count only when named. A skill level is never inferred.
+8. **Company research** gives a source and date for every fact, researches the company only (never individual people), and never turns research words into keywords.
+9. **Job titles never change** to match a posting.
+10. **No phrase of 3 or more words is copied from a posting**, except skill names. No hidden text, no keyword stuffing (each top must-have skill appears 1–3 times).
+
+## How to enforce in code
+
+- After any model step that writes resume text, run a code check that every number in the output appears exactly in the master resume. Remove anything that doesn't and log it.
+- Keep a verb-strength list in `src/rules/` and flag any adapted bullet whose opening verb is stronger than the original's.
+- The evaluator call receives only the master resume, the job profile and the tailored resume, never the writer's reasoning or conversation.
+- Validate every model answer with a Zod schema. Retry a malformed answer once, then show an error. Never save an unvalidated answer.
+
+## Sample data
+
+Use the fictional Jordan Alvarez sample. Never use a real person's details.

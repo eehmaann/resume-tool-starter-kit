@@ -1,0 +1,53 @@
+---
+description: Tech stack, folder layout and coding conventions. Applies to everything.
+alwaysApply: true
+---
+
+# Stack
+
+- Next.js (App Router) with TypeScript in strict mode
+- Tailwind CSS, with shared components in `src/components/ui/` (no component library yet; the design system comes later)
+- Supabase: Postgres, Auth, Storage. Row-level security on every table, limited to the owner's `user_id`
+- AI is provider-agnostic: the Vercel AI SDK (`ai` package) and its provider packages, called only from server code. Each person picks their own provider, model and API key in AI settings (`/account/ai`). There is no app-wide AI key or model.
+- API keys are stored in Supabase Vault and decrypted only on the server. Never return a saved key to the browser or write it to logs.
+- Zod for every model answer and every form
+- Vitest for tests
+- `docx` npm package for Word export
+
+Don't add other libraries without asking first and saying why.
+
+# Folder layout
+
+```
+src/
+  app/                 routes (see docs/SPEC.md, Screens and routes)
+  components/ui/       buttons, dialogs, inputs, accordions, status select
+  components/          feature components, grouped by screen
+  agent/               one file per agent step (checkBullet.ts, analyzePosting.ts, ...)
+  agent/prompts/       one prompt file per step, rules pasted in from docs/SPEC.md
+  agent/schemas/       Zod schemas for each step's answer
+  rules/               plain functions for rules with a clear right answer, each with a .test.ts
+  lib/supabase/        server and browser clients
+supabase/migrations/   SQL migrations, one per change
+docs/                  SPEC.md and mockups/
+```
+
+# AI calls
+
+- Every agent step gets its model from `getModel(userId, role)` in `src/agent/model.ts` (`role`: writer or evaluator). Never import a provider package anywhere else.
+- Use structured output (the AI SDK's object generation with a Zod schema) for every step that returns data.
+- Prompts must not depend on one provider's features. Web search for company research uses the provider's search tool if it has one, else the person's search key, else research is skipped and the person is told.
+- If the person hasn't set up AI, hand editing still works and AI buttons are disabled with a link to AI settings.
+- Show provider errors (wrong key, no credit, rate limit) in plain words with what to do. Retry at most once.
+- Record the provider and model on each tailored resume and tailoring run.
+
+# Conventions
+
+- Rules with a clear right answer are plain functions in `src/rules/`, never prompts: impossible values, round-number detection, accomplishment counts, the 10-year window, bullet limits, number style, fit tiers, scores. Each has tests.
+- Use the model only for judgment: accomplishment types, implied duty, unclear terms, sorting a posting, writing.
+- Server actions or route handlers for all data changes; never call Supabase with the service key from the browser.
+- Secrets only in `.env.local`. Keep `.env.example` up to date.
+- Database changes go in a new migration file, never by editing an old one.
+- Long agent work (tailoring) records each stage in `tailoring_runs` so the progress screen can show it.
+- Before writing code for a request, list the files you will create or change and wait for a go-ahead.
+- Keep changes to what was asked. Don't refactor unrelated code.

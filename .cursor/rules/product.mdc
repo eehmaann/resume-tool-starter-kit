@@ -1,0 +1,38 @@
+---
+description: What the app is, its vocabulary and tone. Applies to everything.
+alwaysApply: true
+---
+
+# Product
+
+[App name] is a resume tool with an AI agent. People build one or more **master resumes** (every job and accomplishment they have), then create **tailored resumes** for specific job descriptions. The agent coaches; the person decides. It is honest, encouraging and brainstorming in tone, never salesy.
+
+The full spec is in `docs/SPEC.md` and the full product rules in `docs/RULES.md`. Mockups are in `docs/mockups/`. When a mockup and this file disagree, ask.
+
+## Words to use (exactly)
+
+- **Master resume**: the person's full record. One is the **default** (set with "Set as default"). Never call it "main", "base" or "profile".
+- **Tailored resume**: a resume built from a master resume for one job description.
+- **Job description** (the posting) and **job profile** (the agent's analysis of it).
+- **Fit check**: Great fit, Good fit, Weaker fit.
+- **Create**, never "New" (Create tailored resume, Create master resume).
+- **Upload document**, **Talk it through**, **Brainstorm**, **Add a job**, **Form plan**, **Add experience**.
+- **Inferred** section: suggested skills and draft bullets waiting for the person to add them.
+
+## Status list (fixed, in this order)
+
+Not applied yet, Applied, Interviewing, Offer, Rejected, Withdrawn, No response.
+
+Status belongs to each tailored resume. Changing it anywhere updates every count on every page.
+
+## How the agent talks
+
+- One message per bullet, listing every issue together.
+- Labels show how serious an issue is: pass, warning, rejected. None is a hard block: the person can always rewrite or keep a bullet as is.
+- Say what is unclear, specifically ("'Supported the product launch' doesn't say what changed because of your support").
+- Ask questions instead of guessing. Short, plain sentences. No "I" in resume text.
+- Facts about likely problems behind a hire are always "likely", never stated as fact.
+
+## Scope right now
+
+Desktop only. Don't build phone layouts. Build only what the current phase asks for.
