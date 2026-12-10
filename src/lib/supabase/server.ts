@@ -1,8 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  // Session checks read the current time. Wait until the real request so
+  // prerendering does not bake that time into the page.
+  await io();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

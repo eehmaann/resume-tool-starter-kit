@@ -17,7 +17,7 @@ function isCurrent(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Nav() {
+export function Nav({ initials }: { initials: string }) {
   const pathname = usePathname();
 
   return (
@@ -58,8 +58,14 @@ export function Nav() {
         >
           <span
             aria-hidden="true"
-            className="size-8 rounded-full border border-line bg-page"
-          />
+            className={
+              initials
+                ? "inline-flex size-8 items-center justify-center rounded-full bg-ink text-xs font-medium text-white"
+                : "size-8 rounded-full border border-line bg-page"
+            }
+          >
+            {initials}
+          </span>
           <span
             className={
               isCurrent(pathname, "/account")

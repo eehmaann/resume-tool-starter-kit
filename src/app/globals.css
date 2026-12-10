@@ -6,5 +6,20 @@
   --color-ink: #111827;
   --color-muted: #6b7280;
   --color-line: #e5e7eb;
+  --color-link: #1d4ed8;
+  --color-danger: #dc2626;
+  --color-good-bg: #f0fdf4;
+  --color-good-ink: #166534;
+  --color-good-line: #bbf7d0;
+  --color-note-bg: #fffbeb;
+  --color-note-ink: #92400e;
+  --color-note-line: #fde68a;
+  --color-info-bg: #eff6ff;
+  --color-info-ink: #1e3a8a;
+  --color-info-line: #bfdbfe;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+dialog::backdrop {
+  background: rgb(17 24 39 / 0.45);
 }

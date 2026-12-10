@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Nav } from "@/components/nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,10 +10,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-page font-sans text-ink antialiased">
-        <Nav />
-        <main className="px-6 py-8">{children}</main>
-      </body>
+      <body className="min-h-screen bg-page font-sans text-ink antialiased">{children}</body>
     </html>
   );
 }
