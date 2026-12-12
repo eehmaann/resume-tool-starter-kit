@@ -262,7 +262,17 @@ export async function rewriteSummary(_previous: { error?: string } | null, formD
       })
       .join("\n\n");
     const skills = profile.profile.skills.flatMap(skillNames);
-    const extra = { themes: themes.split("; ").filter(Boolean), skills, posting: profile.profile.sourceText, sources };
+    const strengthNames = selected
+      .map((item) => (item as { name?: string }).name?.trim() ?? "")
+      .filter(Boolean);
+    const extra = {
+      themes: themes.split("; ").filter(Boolean),
+      skills,
+      posting: profile.profile.sourceText,
+      sources,
+      targetTitle: profile.profile.title,
+      strengthNames,
+    };
     const companies = [profile.profile.company].filter((company) => company.trim().length > 2);
     let written = await writeSummary(
       model,

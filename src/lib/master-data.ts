@@ -265,9 +265,7 @@ export async function loadMaster(requestedId: string | null, requestedJobId: str
       ? [{ id: skill.id, name: skill.name, state: skill.state, position: skill.position }]
       : [],
   );
-  const selectedJobId = jobs.some((job) => job.id === requestedJobId)
-    ? requestedJobId
-    : (jobs[0]?.id ?? null);
+  const selectedJobId = jobs.some((job) => job.id === requestedJobId) ? requestedJobId : null;
 
   const ai = await getAiSettings(user.id);
   const gapLoad = await loadGaps(

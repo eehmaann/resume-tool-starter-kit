@@ -11,18 +11,19 @@ export function SkillsSection({
   resume,
   skills,
   failed,
+  embedded = false,
 }: {
   resume: ResumeSummary | null;
   skills: Skill[];
   failed: boolean;
+  embedded?: boolean;
 }) {
   const [state, action, pending] = useActionState(createSkill, null);
   const shown = skills.filter((skill) => skill.state === "shown");
   const hidden = skills.filter((skill) => skill.state !== "shown");
-
-  return (
-    <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
-      <h2 className="text-lg font-semibold">Skills</h2>
+  const body = (
+    <>
+      {embedded ? null : <h2 className="text-lg font-semibold">Skills</h2>}
       {failed ? (
         <p className="mt-2 text-sm text-muted">Couldn&apos;t be loaded. Try again above.</p>
       ) : (
@@ -52,8 +53,14 @@ export function SkillsSection({
           <SkillGroup label="Not shown yet" skills={hidden} all={skills} resumeId={resume?.id ?? ""} />
         </>
       )}
-    </section>
+    </>
   );
+
+  if (embedded) {
+    return <div>{body}</div>;
+  }
+
+  return <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">{body}</section>;
 }
 
 function SkillGroup({

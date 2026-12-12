@@ -95,8 +95,25 @@ const SECTIONS = new Map<string, string>([
   ["profile", "summary"],
 ]);
 
-const DEGREE =
-  /^(Master (?:of|in) [A-Za-z ]+(?:\([^)]+\))?|Bachelor (?:of|in) [A-Za-z ]+(?:\([^)]+\))?|Associate of [A-Za-z ]+|Doctor of [A-Za-z ]+|Ph\.?D\.?|MBA|MFA|MS|MA|BA|BS|BFA|AA|AS|ALM)\s+(.+)$/i;
+const DEGREE_LEAD = [
+  /^Master (?:of|in) [A-Za-z]+(?: [A-Za-z]+)*(?:\s*\([^)]+\))?/i,
+  /^Bachelor (?:of|in) [A-Za-z]+(?: [A-Za-z]+)*(?:\s*\([^)]+\))?/i,
+  /^Associate of [A-Za-z]+(?: [A-Za-z]+)*/i,
+  /^Doctor of [A-Za-z]+(?: [A-Za-z]+)*/i,
+  /^Ph\.?\s*D\.?/i,
+  /^M\.?\s*B\.?\s*A\.?/i,
+  /^M\.?\s*F\.?\s*A\.?/i,
+  /^M\.?\s*S\.?/i,
+  /^M\.?\s*A\.?/i,
+  /^B\.?\s*F\.?\s*A\.?/i,
+  /^B\.?\s*S\.?/i,
+  /^B\.?\s*A\.?/i,
+  /^A\.?\s*L\.?\s*M\.?/i,
+  /^J\.?\s*D\.?/i,
+  /^Ed\.?\s*D\.?/i,
+  /^A\.?\s*S\.?/i,
+  /^A\.?\s*A\.?/i,
+];
 
 const HR_TITLE = /\(\s*HR title:\s*([^)]+?)\s*\)/i;
 const BULLET_PREFIX = /^[ \t]*(?:[•●◦∙·]|\*(?=\s)|-(?=\s))\s+/;
@@ -251,7 +268,7 @@ export function draftForDocumentKind(draft: UploadDraft, kind: UploadDraft["kind
 
 export function draftFromBlocks(blocks: DocumentBlock[], sourceName: string, sourceText: string): UploadDraft {
   const jobs: UploadJob[] = [];
-  const education: UploadEducation[] = [];
+  const educationLines: string[] = [];
   const skillLines: string[] = [];
   const honorLines: string[] = [];
   let summarySkipped = false;
@@ -309,16 +326,14 @@ export function draftFromBlocks(blocks: DocumentBlock[], sourceName: string, sou
     }
 
     if (section === "education") {
-      const previous = education[education.length - 1];
-      const degreeMatch = DEGREE.exec(block.text.trim());
+      for (const line of block.text.split(/\n/)) {
+        const text = educationLine(line);
 
-      if (previous && !previous.degree && degreeMatch) {
-        previous.degree = degreeMatch[1].trim();
-        previous.field = degreeMatch[2].trim();
-        continue;
+        if (text) {
+          educationLines.push(text);
+        }
       }
 
-      education.push(readEducation(block.text, id("education")));
       continue;
     }
 
@@ -396,6 +411,7 @@ export function draftFromBlocks(blocks: DocumentBlock[], sourceName: string, sou
 
   closeJob();
   noteOverlaps(jobs);
+  const education = groupEducation(educationLines, id);
 
   const honors = honorLines.map((text) => ({
     id: id("honor"),
@@ -499,17 +515,150 @@ function splitSentences(text: string) {
     .filter(Boolean);
 }
 
-function readEducation(text: string, id: string): UploadEducation {
-  const [schoolLine, degreeLine] = text.split(/\n/).map((line) => line.trim()).filter(Boolean);
-  const degreeMatch = degreeLine ? DEGREE.exec(degreeLine) : null;
+function groupEducation(lines: string[], id: (prefix: string) => string) {
+  const education: UploadEducation[] = [];
+  let current: UploadEducation | null = null;
 
-  return {
-    id,
-    school: schoolLine ?? text.trim(),
-    degree: degreeMatch ? degreeMatch[1].trim() : (degreeLine ?? ""),
-    field: degreeMatch ? degreeMatch[2].trim() : "",
-    honors: [],
-  };
+  function finish() {
+    if (current && (current.school || current.degree)) {
+      education.push(current);
+    }
+
+    current = null;
+  }
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const combined = schoolWithDegree(line);
+    const degree = combined ? null : readDegree(line);
+    const nextIsDegree = readDegree(lines[index + 1] ?? "") !== null;
+    const namedSchool = !degree && looksLikeSchool(line);
+
+    if (combined) {
+      finish();
+      current = blankEducation(id("education"), combined.school, combined.degree, combined.field);
+      finish();
+      continue;
+    }
+
+    if (degree) {
+      if (current && !current.degree) {
+        current.degree = degree.degree;
+        current.field = degree.field;
+        continue;
+      }
+
+      finish();
+      current = blankEducation(id("education"), "", degree.degree, degree.field);
+      continue;
+    }
+
+    if (isPlaceLine(line)) {
+      continue;
+    }
+
+    const waitingForSchool = Boolean(current?.degree && !current.school);
+    const fieldLine =
+      waitingForSchool && !current?.field && !namedSchool && !nextIsDegree && looksLikeSchool(lines[index + 1] ?? "");
+
+    if (fieldLine && current) {
+      current.field = line;
+      continue;
+    }
+
+    if (waitingForSchool && current) {
+      current.school = line;
+      continue;
+    }
+
+    if (current?.school && !current.degree && !namedSchool) {
+      current.honors.push({ id: id("honor"), text: line, isHonor: true, fromSplit: false });
+      continue;
+    }
+
+    finish();
+    current = blankEducation(id("education"), line, "", "");
+  }
+
+  finish();
+  return education;
+}
+
+function educationLine(text: string) {
+  const trimmed = text.trim();
+
+  if (!trimmed) {
+    return "";
+  }
+
+  const dates = splitTitleAndDates(trimmed);
+  return dates.found ? dates.title.trim() : trimmed;
+}
+
+function readDegree(text: string) {
+  for (const pattern of DEGREE_LEAD) {
+    const match = pattern.exec(text);
+
+    if (!match || match.index !== 0) {
+      continue;
+    }
+
+    const next = text.charAt(match[0].length);
+
+    if (next && /[A-Za-z]/.test(next)) {
+      continue;
+    }
+
+    return { degree: match[0].trim(), field: degreeField(text.slice(match[0].length)) };
+  }
+
+  return null;
+}
+
+function schoolWithDegree(text: string) {
+  if (!looksLikeSchool(text)) {
+    return null;
+  }
+
+  for (const pattern of DEGREE_LEAD) {
+    const body = pattern.source.replace(/^\^/, "");
+    const found = new RegExp(`\\s(${body})`, pattern.flags).exec(text);
+
+    if (!found || found.index < 4) {
+      continue;
+    }
+
+    const school = text
+      .slice(0, found.index)
+      .trim()
+      .replace(/[|,·–—-]\s*$/, "");
+    const degree = readDegree(text.slice(found.index).trim());
+
+    if (school && degree && looksLikeSchool(school)) {
+      return { school, degree: degree.degree, field: degree.field };
+    }
+  }
+
+  return null;
+}
+
+function degreeField(rest: string) {
+  return rest
+    .replace(/^[\s,·•|:–—/-]+/, "")
+    .replace(/^in\s+/i, "")
+    .trim();
+}
+
+function looksLikeSchool(text: string) {
+  return /\b(university|college|school|institute|academy|polytechnic|conservatory)\b/i.test(text);
+}
+
+function isPlaceLine(text: string) {
+  return /^[A-Za-z .'-]+,\s*[A-Z]{2}$/.test(text);
+}
+
+function blankEducation(id: string, school: string, degree: string, field: string): UploadEducation {
+  return { id, school, degree, field, honors: [] };
 }
 
 function readSkills(lines: string[], jobs: UploadJob[], id: (prefix: string) => string) {

@@ -182,28 +182,69 @@ describe("summary rules", () => {
     expect(summaryProblems(summary, ["Black Duck"], ["Product designer"])).toEqual([]);
   });
 
-  it("rejects three sentences that never say who they are", () => {
+  it("rejects three sentences that miss the job title", () => {
     const summary = [
       "Architected bulk tool onboarding that unlocked $3M in new revenue.",
       "Research with sales teams changed the roadmap.",
       "A design system cut build time for 12 designers.",
     ].join(" ");
 
-    expect(summaryProblems(summary, [], ["Product designer"]).some((problem) => problem.includes("who"))).toBe(true);
+    expect(summaryProblems(summary, [], ["Product designer"]).some((problem) => problem.includes("aiming at"))).toBe(true);
   });
 
-  it("rejects later sentences that miss the themes", () => {
+  it("requires the job title, the three strengths, and one or two results", () => {
     const summary = [
-      "Product designer who turns complex workflows into tools teams can use.",
-      "A migration finished 2 days ahead of schedule.",
-      "Training covered the same spreadsheet formulas.",
+      "Product Designer with 10+ years designing enterprise tools.",
+      "Research, systems, and mentoring are the strengths that fit this role.",
+      "The work cut setup time by 75% and unlocked $2.1M.",
+    ].join(" ");
+    const extra = {
+      targetTitle: "Product Designer",
+      strengthNames: ["Research", "systems", "mentoring"],
+      posting: "Product Designer for the platform team",
+      sources: ["Designed clinic tools."],
+    };
+
+    expect(summaryProblems(summary, ["Black Duck"], [], extra)).toEqual([]);
+    expect(
+      summaryProblems(summary.replace("Product Designer", "Designer"), ["Black Duck"], [], extra).some((problem) => problem.includes("Product Designer")),
+    ).toBe(true);
+    expect(
+      summaryProblems(summary.replace("mentoring", "coaching"), ["Black Duck"], [], extra).some((problem) => problem.includes("mentoring")),
+    ).toBe(true);
+    expect(
+      summaryProblems(
+        summary.replace("The work cut setup time by 75% and unlocked $2.1M.", "The work made the tools easier to use."),
+        ["Black Duck"],
+        [],
+        extra,
+      ).some((problem) => problem.includes("one or two")),
+    ).toBe(true);
+    expect(
+      summaryProblems(
+        summary.replace("unlocked $2.1M.", "unlocked $2.1M and saved 6 weeks."),
+        ["Black Duck"],
+        [],
+        extra,
+      ).some((problem) => problem.includes("at most two")),
+    ).toBe(true);
+  });
+
+  it("does not treat the job title as a phrase copied from the posting", () => {
+    const summary = [
+      "Senior Product Designer with 10+ years designing enterprise tools.",
+      "Research, systems, and mentoring are the strengths that fit this role.",
+      "The work cut setup time by 75%.",
     ].join(" ");
 
-    const problems = summaryProblems(summary, [], ["Product designer"], {
-      themes: ["customer research", "design systems"],
-    });
-
-    expect(problems.some((problem) => problem.includes("themes"))).toBe(true);
+    expect(
+      summaryProblems(summary, [], [], {
+        targetTitle: "Senior Product Designer",
+        strengthNames: ["Research", "systems", "mentoring"],
+        posting: "Senior Product Designer to own the research practice",
+        sources: ["Designed clinic tools."],
+      }),
+    ).toEqual([]);
   });
 
   it("keeps the earlier summary when a revision breaks the rules", () => {

@@ -76,6 +76,7 @@ export const inferredAnswerSchema = z.object({
         name: z.string(),
         evidence: z.string(),
         strength: z.enum(["strong", "moderate"]),
+        kind: z.enum(["skill", "setting"]).default("skill"),
       }),
     )
     .max(12),

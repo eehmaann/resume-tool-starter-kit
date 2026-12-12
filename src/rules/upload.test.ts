@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { readDocxBlocks } from "@/lib/read-docx";
+import { blocksFromPdfLines, type PdfLine } from "@/rules/pdf-lines";
 import {
   blocksFromPlainText,
   cleanPlainText,
@@ -83,7 +84,89 @@ describe("education lines", () => {
       ["Harvard University College of Continuing Education", "Master in Liberal Arts (ALM)", "Digital Media Design"],
     ]);
   });
+
+  it("groups a college with its degree when a PDF puts them on separate lines", () => {
+    const text = [
+      "Education",
+      "Harvard University College of Continuing Education",
+      "Master in Liberal Arts (ALM), Digital Media Design",
+      "Suffolk University Sawyer Business School",
+      "MBA, Marketing",
+      "Shimer College",
+      "B.A. in Humanities",
+    ].join("\n");
+    const draft = draftFromBlocks(blocksFromPlainText(text), "resume.pdf", text);
+
+    expect(draft.education.map((item) => [item.school, item.degree, item.field])).toEqual([
+      ["Harvard University College of Continuing Education", "Master in Liberal Arts (ALM)", "Digital Media Design"],
+      ["Suffolk University Sawyer Business School", "MBA", "Marketing"],
+      ["Shimer College", "B.A.", "Humanities"],
+    ]);
+  });
+
+  it("still groups them when a full-width PDF line joins the college to the degree", () => {
+    const lines: PdfLine[] = [
+      placedEducation(1, "Education", 72, 140),
+      placedEducation(1, "Suffolk University Sawyer Business School", 72, 560),
+      placedEducation(1, "MBA, Marketing", 72, 160),
+      placedEducation(1, "Shimer College", 72, 120),
+      placedEducation(1, "BA Humanities", 72, 110),
+    ];
+    const draft = draftFromBlocks(blocksFromPdfLines(lines), "resume.pdf", lines.map((line) => line.text).join("\n"));
+
+    expect(draft.education.map((item) => [item.school, item.degree, item.field])).toEqual([
+      ["Suffolk University Sawyer Business School", "MBA", "Marketing"],
+      ["Shimer College", "BA", "Humanities"],
+    ]);
+  });
+
+  it("groups a degree that comes before the college, and ignores a city or dates in between", () => {
+    const blocks = [
+      { role: "heading" as const, text: "Education" },
+      { role: "body" as const, text: "Master of Science (MS) Human-Computer Interaction" },
+      { role: "body" as const, text: "Lakeshore University School of Professional Studies 2019 – 2021" },
+      { role: "body" as const, text: "Easton School of Business" },
+      { role: "body" as const, text: "Boston, MA" },
+      { role: "body" as const, text: "MBA Operations Management" },
+    ];
+    const draft = draftFromBlocks(blocks, "resume.pdf", "");
+
+    expect(draft.education.map((item) => [item.school, item.degree, item.field])).toEqual([
+      ["Lakeshore University School of Professional Studies", "Master of Science (MS)", "Human-Computer Interaction"],
+      ["Easton School of Business", "MBA", "Operations Management"],
+    ]);
+  });
+
+  it("groups a college whose name does not say college, and keeps a note between them with the pair", () => {
+    const text = [
+      "Education",
+      "Harvard Continuing Education",
+      "Dean's List",
+      "ALM Digital Media Design",
+      "BA Humanities",
+      "Shimer College",
+    ].join("\n");
+    const draft = draftFromBlocks(blocksFromPlainText(text), "resume.pdf", text);
+
+    expect(draft.education.map((item) => [item.school, item.degree, item.field, item.honors.map((honor) => honor.text)])).toEqual([
+      ["Harvard Continuing Education", "ALM", "Digital Media Design", ["Dean's List"]],
+      ["Shimer College", "BA", "Humanities", []],
+    ]);
+  });
+
+  it("does not read the start of a college name as a degree", () => {
+    const text = ["Education", "Massachusetts Institute of Technology", "BS Computer Science"].join("\n");
+    const draft = draftFromBlocks(blocksFromPlainText(text), "resume.pdf", text);
+
+    expect(draft.education.map((item) => [item.school, item.degree, item.field])).toEqual([
+      ["Massachusetts Institute of Technology", "BS", "Computer Science"],
+    ]);
+  });
 });
+
+function placedEducation(page: number, text: string, textX: number, endX: number): PdfLine {
+  return { page, text, startX: textX, textX, endX, y: 700, font: "Helvetica", marker: null };
+}
 
 describe("upload dates and splits", () => {
   it("flags a missing end date and does not invent one", () => {

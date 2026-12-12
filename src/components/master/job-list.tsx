@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useActionState } from "react";
-import { useRouter } from "next/navigation";
 import { createJob } from "@/app/(app)/master/actions";
+import { JobCard } from "@/components/master/job-editor";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/text-field";
 import { groupJobsByCompany } from "@/lib/master-rules";
 import { jobKinds, type Job, type ResumeSummary } from "@/lib/master-types";
+import type { RepeatPrompt } from "@/rules/repeats";
 
 const kindLabels: Record<(typeof jobKinds)[number], string> = {
   job: "Job",
@@ -19,17 +20,20 @@ const kindLabels: Record<(typeof jobKinds)[number], string> = {
 export function JobList({
   resume,
   jobs,
-  selectedJobId,
+  openJobId,
+  hasModel,
+  repeats,
 }: {
   resume: ResumeSummary;
   jobs: Job[];
-  selectedJobId: string | null;
+  openJobId: string | null;
+  hasModel: boolean;
+  repeats: Record<string, RepeatPrompt>;
 }) {
-  const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [state, action, pending] = useActionState(createJob, null);
   const groups = groupJobsByCompany(jobs);
-  const base = resume.isDefault ? "/master" : `/master/${resume.id}`;
+  const indexById = new Map(jobs.map((job, index) => [job.id, index]));
 
   return (
     <div id="add-a-job" className="flex flex-col gap-3">
@@ -42,24 +46,20 @@ export function JobList({
           {groups.map((group) => (
             <div key={group.label}>
               <p className="px-1 text-sm font-medium text-muted">{group.label}</p>
-              <ul className="mt-1 flex flex-col gap-1">
-                {group.jobs.map((job) => {
-                  const selected = job.id === selectedJobId;
-
-                  return (
-                    <li key={job.id}>
-                      <button
-                        type="button"
-                        aria-current={selected ? "true" : undefined}
-                        onClick={() => router.replace(`${base}?job=${job.id}`)}
-                        className={`flex min-h-11 w-full flex-col items-start justify-center rounded-lg px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${selected ? "bg-surface shadow-sm ring-1 ring-ink" : "hover:bg-surface"}`}
-                      >
-                        <span className="text-sm font-medium">{job.title || "Untitled role"}</span>
-                        <span className="text-xs text-muted">{kindLabels[job.kind]}</span>
-                      </button>
-                    </li>
-                  );
-                })}
+              <ul className="mt-2 flex flex-col gap-3">
+                {group.jobs.map((job) => (
+                  <li key={job.id}>
+                    <JobCard
+                      resume={resume}
+                      job={job}
+                      jobIndex={indexById.get(job.id) ?? 0}
+                      jobCount={jobs.length}
+                      hasModel={hasModel}
+                      repeats={repeats}
+                      startOpen={job.id === openJobId}
+                    />
+                  </li>
+                ))}
               </ul>
             </div>
           ))}

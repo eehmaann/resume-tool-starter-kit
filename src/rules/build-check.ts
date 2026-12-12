@@ -1,4 +1,4 @@
-import { accomplishmentCountIssues } from "@/rules/accomplishment-count";
+import { accomplishmentCountIssues, countOutcomes } from "@/rules/accomplishment-count";
 import { honorIssues } from "@/rules/honor";
 import { checkMetrics, type MetricIssue, type NumberDecision } from "@/rules/metrics";
 
@@ -102,7 +102,7 @@ export function buildBulletCheck(input: {
   }
 
   const types = judgment?.accomplishmentTypes ?? [];
-  issues.push(...accomplishmentCountIssues(types.length));
+  issues.push(...accomplishmentCountIssues(countOutcomes(input.text)));
   issues.push(
     ...checkMetrics(input.text, {
       confidential: input.confidential,

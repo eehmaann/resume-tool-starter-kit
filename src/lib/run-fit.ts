@@ -123,7 +123,7 @@ async function withShown(
   rows: MustHaveRow[],
   bullets: ReturnType<typeof resumeBullets>,
   skills: string[],
-  jobs: { company: string; title: string }[],
+  jobs: { company: string; title: string; context: string }[],
 ) {
   const uncovered = rows.filter((row) => !row.covered);
 
@@ -144,7 +144,7 @@ async function withShown(
 
   try {
     const resumeText = [
-      ...jobs.map((job) => `${job.title}, ${job.company}`),
+      ...jobs.map((job) => [job.title, job.company, job.context].filter(Boolean).join(". ")),
       ...skills,
       ...bullets.map((bullet) => bullet.text),
     ].join("\n");
@@ -153,7 +153,7 @@ async function withShown(
       resumeText,
       uncovered.map((row) => `${row.kind}: ${row.name}`).join("\n"),
     );
-    return coverFromEvidence(rows, shown, bullets, skills);
+    return coverFromEvidence(rows, shown, bullets, skills, jobs);
   } catch {
     return rows;
   }

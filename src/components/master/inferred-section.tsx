@@ -17,18 +17,24 @@ export function InferredSection({
   items,
   jobs,
   failed,
+  embedded = false,
 }: {
   resumeId: string;
   items: InferredItem[];
   jobs: { id: string; label: string }[];
   failed: boolean;
+  embedded?: boolean;
 }) {
   const [state, action, pending] = useActionState(addInferredItems, null);
   const needsJob = items.some((item) => item.kind === "bullet" && !item.jobId);
-
-  return (
-    <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
-      <h2 className="text-lg font-semibold">Inferred</h2>
+  const heading = embedded ? (
+    <h3 className="text-base font-semibold">Inferred</h3>
+  ) : (
+    <h2 className="text-lg font-semibold">Inferred</h2>
+  );
+  const body = (
+    <>
+      {heading}
       {failed ? (
         <p className="mt-2 text-sm text-muted">Couldn&apos;t be loaded. Try again above.</p>
       ) : items.length === 0 ? (
@@ -81,6 +87,12 @@ export function InferredSection({
           </Button>
         </form>
       )}
-    </section>
+    </>
   );
+
+  if (embedded) {
+    return <div className="mt-8 border-t border-line pt-6">{body}</div>;
+  }
+
+  return <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">{body}</section>;
 }

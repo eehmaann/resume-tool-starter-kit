@@ -52,7 +52,11 @@ The rules apply whenever someone describes work they did, in any section: jobs, 
 6. **Jargon:** industry-standard terms (Kubernetes, HIPAA, SOC 2, Salesforce, CPR) always pass. Internal names are fine if the bullet still makes sense with the name removed.
    - Passes: "Built the Nucleus Design System, cutting delivery time by 6 weeks."
    - Fails: "Built Nucleus, cutting delivery time by 6 weeks." The agent asks what Nucleus is.
-7. **Accomplishments per bullet:** 1–2 pass, 3 gets a warning, 4 or more are rejected. Each distinct result counts as one; descriptors such as "AI-ready" or "WCAG-compliant" don't count.
+7. **Accomplishments per bullet:** 1–2 pass, 3 gets a warning, 4 or more are rejected. Count outcomes, what is different because of the person, not verbs.
+   - A "by…", "through…", "using…" or "with…" clause is the duty, never a second accomplishment, even when it describes building something.
+   - Adjectives about the starting problem ("deal-blocking", "manual", "legacy") are context, not accomplishments. Descriptors such as "AI-ready" or "WCAG-compliant" are not accomplishments either.
+   - Two outcomes count as two only when the bullet states both as results, usually joined by "and" or a comma: "Built X, adopted by 40 teams, and cut Y" is two.
+   - When unsure, count the lower number. An overcount sends people to split a good bullet, and that does more harm than letting a borderline one through.
 8. **Specific, not generic (warning only):** if the bullet could sit unchanged on another person's resume, the agent asks what it was about. Signs: no specific product, system, users or team; abstract nouns doing the work ("solutions", "stakeholders", "various initiatives"); a phrase on the banned list. The fix is always a question, never an invented detail.
    - Passes: "Redesigned clinic onboarding around a shared configuration model, cutting setup time for new clinics by 75%."
    - Warning: "Improved processes to drive efficiency across teams." The agent asks which process it was and who used it.
@@ -166,7 +170,7 @@ How skills are inferred:
 
 - **Only from the person's own part.** When an artifact shows signs of AI help or teamwork, or the person says so, the agent asks what they did themselves: decided, directed, edited or made. Skills are inferred only from that part. Directing work counts as its own skills, such as product direction or AI collaboration, never as the hands-on skill. Tool skills, like Figma or coding, need the person to have used the tool themselves.
 - **Always with proof in a bullet.** Each inferred skill comes with the existing bullet that shows it, or an offer to show it in one (Talk it through or a draft bullet). A skill is added together with its proof, so it doesn't become "listed, not yet shown".
-- **In the market's words.** Inferred skills are named in the terms used by the person's target postings and past job profiles, when the meaning is the same ("human-in-the-loop AI design" rather than "designed approval steps"). The evidence keeps the person's own words.
+- **In the market's words.** Inferred skills are named in the terms used by the person's target postings and past job profiles, when the meaning is the same ("human-in-the-loop AI design" rather than "designed approval steps"). This includes the setting of the work, who the product was for, when the quote shows that audience and the text never names it. The evidence keeps the person's own words. A tool is still named only when the quote names it.
 - **Ranked by proof and relevance.** Items are sorted by how well the evidence proves them (strong or moderate) and how much the target values them. Proof describes the evidence, never the person's level.
 - **From conversations too.** Skills the person mentions in Talk it through, Brainstorm or Form plan go to Inferred, with their own words quoted as evidence, through the same review.
 
@@ -363,6 +367,8 @@ The user can review and correct the profile before tailoring uses it. Profiles a
 
 Before tailoring, the agent compares the job profile with the master resume and sorts the match into one of three tiers. It checks both the count and the percentage of must-haves covered, and uses the lower result.
 
+A must-have that names who the work was for, or what kind of product it was, is covered when a job shows that audience or product, even in different words. The posting's label does not have to appear. A job title that only shares ordinary words with the requirement, such as product or design, does not cover it. The quote has to be in the job title, the company context, or a bullet.
+
 | Fit | Must-haves missing | Must-haves covered | What the agent does |
 | --- | --- | --- | --- |
 | Great | 0–2 | 80% or more | Goes straight to tailoring without asking |
@@ -483,7 +489,7 @@ The agent estimates how well the tailored resume matches a keyword search, with 
 - **Same meaning, different words** ("user research" vs. "UX research"): the agent uses the posting's term where it means the same thing, within the adapting rules.
 - **Acronyms:** spelled out once with the acronym, such as "Search engine optimization (SEO)," so both forms match.
 - **Not in the master resume:** never added. Listed as a gap with an offer to brainstorm.
-- **Job titles never change** to match the posting.
+- **Job titles in the experience section never change** to match the posting. The line under the person's name is the exception: it is the job title from the job description, copied exactly.
 - **No stuffing:** the 1–3 uses per skill limit still applies, and no hidden text.
 - **Runs inside the evaluation rounds,** which work toward 80%. If it can't be reached because the missing skills aren't in the master resume, the user sees the match % and the missing skills under what remains.
 
@@ -565,17 +571,21 @@ Rules:
 2. **Then strong bullets:** single strong bullets fill the gaps, each standing as its own strength. For example, 2 patterns plus 1 bullet makes 3.
 3. **Then brainstorming:** the agent lists the strengths the role needs, asks which the user wants to highlight and how they have shown them. This opens the same coaching conversation as brainstorming a job, and anything new goes through the bullet check before it is used.
 
+### Top of the tailored resume
+
+The line under the person's name is the job title from the job description, copied exactly. It is not rewritten, shortened, or swapped for a title from the master resume.
+
 ### Summary rules
 
 - **Exactly 3 sentences, about 60 words in total,** with no sentence over about 25 words.
-- **Sentence 1 is identity plus the most relevant strength:** who the person is professionally (field, level, sometimes years), tied to the strength that best fits the problem behind the hire.
-- **Each sentence states one pattern.**
-- **At least one sentence includes a specific example** drawn from one of the pattern's bullets. It never copies the whole bullet word for word, but it can stay close enough that the reader recognizes which accomplishment is meant, but the number is copied exactly, with \~ kept for estimates.
+- **Sentence 1 repeats that job title, then says in a plain way why a reader should believe the person can do the job.** General is fine. A cliché is not. Years are included only when the master resume's dates support them, copied exactly, including \~. For example, "Product Designer with 10+ years designing enterprise tools."
+- **Sentence 2 names the three strengths** chosen for this job, the patterns that make the resume a fit. It does not add a fourth or swap in a generic quality.
+- **Sentence 3 gives one or two results, with their numbers, that fit problems like the one this hire is meant to solve.** Each number is copied exactly from the master resume, with \~ kept for estimates. It never copies the whole bullet. If only one fitting number exists, use one. If none exists, do not invent one.
 - **No new facts and no upgrades:** nothing that isn't in the master resume, and "helped" never becomes "led."
 - **The level matches the evidence:** the summary never claims more seniority than the bullets show.
 - **Overqualified candidates:** when the candidate's level is above the role, the summary leads with hands-on strengths rather than scope, without hiding their real level.
 - **Career changers and early-career people:** patterns from another field, coursework or volunteering are translated into the employer's terms truthfully. For example, a teacher's "managed a classroom of 30" can become "trained and coordinated groups of 30," never "managed a team."
-- **No "I."** Present tense for identity ("Support leader who…"), past tense for results ("cut costs \~20%").
+- **No "I."** Sentence 1 is present tense. Results in sentence 3 are past tense ("cut costs \~20%").
 - **Don't name the company.** That belongs in a cover letter and makes the resume harder to reuse.
 
 ### Keywords

@@ -22,7 +22,7 @@ Shared work: "helped" is allowed if the bullet says what the person specifically
 
 Readability: borderline fails. Industry-standard terms (Kubernetes, HIPAA, SOC 2, Salesforce, CPR) pass. Internal names pass only if the bullet makes sense without them ("Built Nucleus, cutting..." asks what Nucleus is).
 
-Accomplishments per bullet: 1–2 pass, 3 is a warning, 4+ rejected (suggest splitting). Descriptors like "AI-ready" don't count.
+Accomplishments per bullet: 1–2 pass, 3 is a warning, 4+ rejected (suggest splitting). Count outcomes, what is different because of the person, not verbs. A "by…", "through…", "using…" or "with…" clause is the duty, never a second accomplishment, even when it describes building something. Adjectives about the starting problem ("deal-blocking", "manual", "legacy") and descriptors like "AI-ready" are context, not accomplishments. Two outcomes count as two only when both are stated as results, usually joined by "and" or a comma: "Built X, adopted by 40 teams, and cut Y" is two. When unsure, count the lower number. An overcount sends people to split a good bullet, which does more harm than letting a borderline one through.
 
 Specific, not generic (warning only): if the bullet could sit unchanged on another person's resume (no specific product, system, users or team; abstract nouns like "solutions", "stakeholders", "various initiatives"; a banned phrase), ask what it was about. Never invent a detail. Warning example: "Improved processes to drive efficiency across teams." → ask which process and who used it.
 
@@ -64,7 +64,7 @@ Artifacts: link each case study to its job. Skills are stated or inferred; infer
 Inferring skills (Inferred section):
 - Only from the person's own part. If an artifact shows AI help or teamwork, or the person says so, ask what they did: decided, directed, edited or made. Infer only from that part. Directing counts as its own skills (product direction, AI collaboration), never as the hands-on skill. Tool skills need the person to have used the tool.
 - Always with proof in a bullet: link the existing bullet that shows it, or offer Talk it through or a draft bullet. Add the skill together with its proof.
-- In the market's words: name skills in the terms of the person's target postings and past job profiles when the meaning is the same; evidence keeps the person's own words.
+- In the market's words: name skills in the terms of the person's target postings and past job profiles when the meaning is the same, including the setting of the work when the quote shows who the product was for and the text never names it. Evidence keeps the person's own words. A tool is named only when the quote names it.
 - Ranked by proof (strong or moderate) and by how much the target values it. Proof describes evidence, never a level.
 - From conversations too: skills mentioned in Talk it through, Brainstorm or Form plan go to Inferred with the quote as evidence.
 
@@ -120,7 +120,7 @@ The person can review and correct the job profile before tailoring.
 
 ## Fit check (code)
 
-Compare count AND percentage of must-haves covered; use the lower tier.
+Compare count AND percentage of must-haves covered; use the lower tier. A must-have about who the work was for, or what kind of product it was, is covered when a job shows that audience, even in different words. The posting's label does not have to appear. A title that only shares ordinary words, such as product or design, does not cover it. The quote must be in the title, company context, or a bullet.
 
 | Fit | Missing | Covered | Agent does |
 | --- | --- | --- | --- |
@@ -160,7 +160,9 @@ Find the 3 strongest strengths for this role. Each must prove they can do the jo
 
 Not enough patterns: patterns first, then single strong bullets, then brainstorming (new material goes through the bullet check).
 
-Rules: exactly 3 sentences, ~60 words, none over ~25. Sentence 1 = identity plus the strength that best fits the problem. One pattern per sentence. At least one specific example from a bullet, number copied exactly. No new facts, no upgrades, level matches evidence. Overqualified → lead with hands-on strengths without hiding level. Career changers → translate truthfully ("managed a classroom of 30" → "trained and coordinated groups of 30", never "managed a team"). No "I". Present tense for identity, past for results. Never name the company. At most 2–3 skill names, used through evidence. No 3+ word phrases from the posting. Swap test for clichés. Show, don't name, qualities.
+The line under the name is the job description's title, copied exactly. Experience job titles still never change to match the posting.
+
+Summary: exactly 3 sentences, ~60 words, none over ~25. Sentence 1 repeats that title, then says in a plain, non-cliché way why the person can do the job ("Product Designer with 10+ years designing enterprise tools"); years only when the master resume's dates support them, copied exactly. Sentence 2 names the three chosen strengths. Sentence 3 gives one or two results, numbers copied exactly, that fit problems like the one this hire is meant to solve. No invented number. No new facts, no upgrades, level matches evidence. Overqualified → sentence 1 stays hands-on without hiding level. Career changers → translate truthfully ("managed a classroom of 30" → "trained and coordinated groups of 30", never "managed a team"). No "I". Sentence 1 present tense, results past tense. Never name the company. At most 2–3 skill names, used through evidence. No 3+ word phrases from the posting, except the job title and skill names. Swap test for clichés. Show, don't name, qualities.
 
 Banned terms: two lists (summary, bullets), built-in plus the person's own, each term can have a preferred replacement. Flag and offer the replacement; never swap automatically. Warn if a replacement is itself banned or overclaims.
 

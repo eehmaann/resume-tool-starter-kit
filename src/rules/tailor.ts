@@ -495,6 +495,8 @@ export type SummaryExtra = {
   skills?: string[];
   posting?: string;
   sources?: string[];
+  targetTitle?: string;
+  strengthNames?: string[];
 };
 
 export function summarySentences(summary: string) {
@@ -532,13 +534,14 @@ export function summaryProblems(summary: string, companies: string[], identityHi
   }
 
   const first = (sentences[0] ?? "").toLowerCase();
+  const title = (extra.targetTitle ?? "").trim();
   const hints = [...new Set(identityHints.flatMap((hint) => contentWords(hint)))].slice(0, 4);
 
-  if (!/\bwho\b/.test(first)) {
-    problems.push('Sentence 1 says who they are, such as "Product designer who…".');
-  }
-
-  if (hints.length > 0 && !hints.some((hint) => first.includes(hint))) {
+  if (title) {
+    if (!first.includes(title.toLowerCase())) {
+      problems.push(`Sentence 1 repeats the job title "${title}".`);
+    }
+  } else if (hints.length > 0 && !hints.some((hint) => first.includes(hint))) {
     problems.push(`Sentence 1 names the work they are aiming at, in words such as ${hints.join(", ")}.`);
   }
 
@@ -546,15 +549,21 @@ export function summaryProblems(summary: string, companies: string[], identityHi
     problems.push("Do not open with an employer, and do not use I.");
   }
 
-  const later = sentences.slice(1).join(" ").toLowerCase();
-  const themes = (extra.themes ?? []).map((theme) => theme.trim()).filter(Boolean);
-  const missed = themes.filter((theme) => {
-    const words = contentWords(theme).filter((word) => word.length >= 5);
-    return words.length > 0 ? !words.some((word) => later.includes(word)) : !looselyCovers(theme, later);
-  });
+  const second = (sentences[1] ?? "").toLowerCase();
+  const missedStrengths = (extra.strengthNames ?? []).map((name) => name.trim()).filter(Boolean).filter((name) => !strengthShown(name, second));
 
-  if (themes.length > 0 && missed.length > themes.length - Math.min(2, themes.length)) {
-    problems.push(`Show these themes through results: ${missed.slice(0, 3).join("; ")}.`);
+  if (missedStrengths.length > 0) {
+    problems.push(`Sentence 2 names these strengths: ${missedStrengths.slice(0, 3).join("; ")}.`);
+  }
+
+  if (sentences.length === 3) {
+    const metrics = metricCount(sentences[2] ?? "");
+
+    if (metrics < 1) {
+      problems.push("Sentence 3 gives one or two results, with numbers copied from the master resume.");
+    } else if (metrics > 2) {
+      problems.push("Sentence 3 uses at most two results.");
+    }
   }
 
   const named = (extra.skills ?? []).filter((name) => {
@@ -573,12 +582,29 @@ export function summaryProblems(summary: string, companies: string[], identityHi
   }
 
   const copied = extra.posting ? newPostingPhrase((extra.sources ?? []).join("\n"), summary, extra.posting, extra.skills ?? []) : null;
+  const titleWords = title.toLowerCase();
 
-  if (copied) {
+  if (copied && !titleWords.includes(copied)) {
     problems.push(`Do not copy "${copied}" from the posting.`);
   }
 
   return [...new Set(problems)];
+}
+
+function strengthShown(name: string, sentence: string) {
+  const words = contentWords(name);
+  const longest = words.sort((left, right) => right.length - left.length)[0];
+
+  if (!longest) {
+    const label = name.trim().toLowerCase();
+    return label.length > 0 && sentence.includes(label);
+  }
+
+  return sentence.includes(longest);
+}
+
+function metricCount(sentence: string) {
+  return sentence.match(/~?\$?\d[\d,]*(?:\.\d+)?\s?[kKmMbB]?%?/g)?.filter((token) => /\d/.test(token)).length ?? 0;
 }
 
 export function keepValidSummary(previous: string, next: string, companies: string[], identityHints: string[], extra: SummaryExtra = {}) {

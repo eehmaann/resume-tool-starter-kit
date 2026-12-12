@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildBulletCheck, type BulletJudgment } from "./build-check";
-import { accomplishmentCountIssues } from "./accomplishment-count";
+import { accomplishmentCountIssues, countOutcomes } from "./accomplishment-count";
 import { stripUngivenNumbers } from "./draft-numbers";
 import { honorIssues } from "./honor";
 import { applyTilde, checkMetrics } from "./metrics";
@@ -167,6 +167,16 @@ describe("accomplishment counts", () => {
     expect(accomplishmentCountIssues(2)).toEqual([]);
     expect(accomplishmentCountIssues(3)[0]?.severity).toBe("warning");
     expect(accomplishmentCountIssues(4)[0]?.severity).toBe("rejected");
+  });
+
+  it("counts stated results and treats a method clause as the duty", () => {
+    expect(countOutcomes("Simplified a deal-blocking, manual, legacy workflow by architecting bulk tool onboarding.")).toBe(1);
+    expect(countOutcomes("Cut setup time by 75% by building a shared configuration model.")).toBe(1);
+    expect(countOutcomes("Cut setup time by 75% by building a shared model and launching a pilot.")).toBe(1);
+    expect(countOutcomes("Created a WCAG-compliant design system, cutting design operations time by 6 weeks.")).toBe(1);
+    expect(countOutcomes("Redesigned intake using a shared configuration model.")).toBe(1);
+    expect(countOutcomes("Built the portal, adopted by 40 teams, and cut setup time by 75%.")).toBe(2);
+    expect(countOutcomes("Cut support tickets by 30%, saved $80K, and reduced churn by 10%.")).toBe(3);
   });
 });
 

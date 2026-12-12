@@ -8,7 +8,6 @@ import { GapsSection, type GapItem } from "@/components/master/gaps-section";
 import { StandoutSection } from "@/components/master/standout-section";
 import type { StandoutSuggestion } from "@/rules/standout";
 import { InferredSection, type InferredItem } from "@/components/master/inferred-section";
-import { JobEditor } from "@/components/master/job-editor";
 import { JobList } from "@/components/master/job-list";
 import { ResumeMenu } from "@/components/master/resume-menu";
 import { SkillsSection } from "@/components/master/skills-section";
@@ -62,9 +61,7 @@ export function MasterResume({
   gapsSetup: string | null;
   standout: StandoutSuggestion[];
 }) {
-  const selected = jobs.find((job) => job.id === selectedJobId) ?? null;
   const repeats = repeatMap(jobs, education);
-  const jobIndex = selected ? jobs.findIndex((job) => job.id === selected.id) : -1;
   const bulletCount =
     jobs.reduce((total, job) => total + job.bullets.length, 0) +
     education.reduce((total, item) => total + item.bullets.length, 0);
@@ -73,35 +70,37 @@ export function MasterResume({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
       <ContactCard contact={contact} />
       <ResumeBar resume={resume} resumes={resumes} jobCount={jobs.length} bulletCount={bulletCount} />
-      <p className="max-w-3xl text-sm text-ink">{jobs.length === 0 ? emptyIntro : filledIntro}</p>
-      {jobs.length === 0 ? <p className="text-sm text-muted">No jobs yet</p> : null}
       {jobs.length === 0 ? <TargetBox resumeId={resume.id} /> : <TargetLine resumeId={resume.id} target={target} />}
-      {jobs.length > 0 ? <LaterSections resumeId={resume.id} standout={standout} hasModel={hasModel} gaps={gaps} setupMessage={gapsSetup} /> : null}
-      <UploadDocument resumeId={resume.id} />
-      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <JobList resume={resume} jobs={jobs} selectedJobId={selected?.id ?? null} />
-        <JobEditor
+      <p className="max-w-3xl text-sm text-ink">{jobs.length === 0 ? emptyIntro : filledIntro}</p>
+      <UploadSection resumeId={resume.id} />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Jobs</h2>
+        <JobList
           resume={resume}
-          job={selected}
-          jobIndex={jobIndex}
-          jobCount={jobs.length}
+          jobs={jobs}
+          openJobId={selectedJobId}
           hasModel={hasModel}
           repeats={repeats}
         />
-      </div>
+      </section>
+      <SkillsBlock
+        resume={resume}
+        skills={skills}
+        inferred={inferred}
+        inferredFailed={inferredFailed}
+        jobs={jobs.map((job) => ({
+          id: job.id,
+          label: [job.company, job.title].filter(Boolean).join(" · ") || "Untitled role",
+        }))}
+      />
       <EducationSection resume={resume} education={education} hasModel={hasModel} repeats={repeats} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <InferredSection
-          resumeId={resume.id}
-          items={inferred}
-          jobs={jobs.map((job) => ({
-            id: job.id,
-            label: [job.company, job.title].filter(Boolean).join(" · ") || "Untitled role",
-          }))}
-          failed={inferredFailed}
-        />
-        <SkillsSection resume={resume} skills={skills} failed={false} />
-      </div>
+      <InsightsSection
+        resumeId={resume.id}
+        standout={standout}
+        hasModel={hasModel}
+        gaps={gaps}
+        setupMessage={gapsSetup}
+      />
     </div>
   );
 }
@@ -120,26 +119,19 @@ export function MasterJobsError({
       <ContactCard contact={contact} />
       <ResumeBar resume={resume} resumes={resumes} jobCount={0} bulletCount={0} />
       <p className="max-w-3xl text-sm text-ink">{filledIntro}</p>
-      <UploadDocument resumeId={resume.id} />
-      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <p className="rounded-xl border border-dashed border-line px-4 py-6 text-sm text-muted">
-          Jobs couldn&apos;t be loaded.
-        </p>
-        <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
-          <h2 className="text-xl font-semibold">No job selected</h2>
-          <p className="mt-2 text-sm text-muted">
-            Your jobs couldn&apos;t be loaded. Your work is saved; this is usually a connection
-            problem.
+      <UploadSection resumeId={resume.id} />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Jobs</h2>
+        <div className="rounded-xl border border-dashed border-line px-4 py-6">
+          <p className="text-sm text-muted">
+            Your jobs couldn&apos;t be loaded. Your work is saved; this is usually a connection problem.
           </p>
           <div className="mt-4">
             <TryAgain />
           </div>
-        </section>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <InferredSection resumeId={resume.id} items={[]} jobs={[]} failed />
-        <SkillsSection resume={null} skills={[]} failed />
-      </div>
+        </div>
+      </section>
+      <SkillsBlock resume={null} skills={[]} inferred={[]} inferredFailed jobs={[]} />
     </div>
   );
 }
@@ -282,7 +274,41 @@ function TargetLine({ resumeId, target }: { resumeId: string; target: { name: st
   );
 }
 
-function LaterSections({
+function UploadSection({ resumeId }: { resumeId: string }) {
+  return (
+    <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
+      <h2 className="text-lg font-semibold">Upload document</h2>
+      <p className="mt-1 text-sm text-muted">Resumes, portfolios, and case studies.</p>
+      <div className="mt-4">
+        <UploadDocument resumeId={resumeId} />
+      </div>
+    </section>
+  );
+}
+
+function SkillsBlock({
+  resume,
+  skills,
+  inferred,
+  inferredFailed,
+  jobs,
+}: {
+  resume: ResumeSummary | null;
+  skills: Skill[];
+  inferred: InferredItem[];
+  inferredFailed: boolean;
+  jobs: { id: string; label: string }[];
+}) {
+  return (
+    <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
+      <h2 className="text-lg font-semibold">Skills</h2>
+      <SkillsSection resume={resume} skills={skills} failed={resume === null} embedded />
+      <InferredSection resumeId={resume?.id ?? ""} items={inferred} jobs={jobs} failed={inferredFailed} embedded />
+    </section>
+  );
+}
+
+function InsightsSection({
   resumeId,
   standout,
   hasModel,
@@ -296,10 +322,13 @@ function LaterSections({
   setupMessage: string | null;
 }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <StandoutSection resumeId={resumeId} suggestions={standout} hasModel={hasModel} />
-      <GapsSection gaps={gaps} setupMessage={setupMessage} />
-    </div>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">Insights</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <StandoutSection resumeId={resumeId} suggestions={standout} hasModel={hasModel} />
+        <GapsSection gaps={gaps} setupMessage={setupMessage} />
+      </div>
+    </section>
   );
 }
 

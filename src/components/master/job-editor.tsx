@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import {
   createBullet,
@@ -26,51 +26,14 @@ const kindLabels: Record<(typeof jobKinds)[number], string> = {
   research: "Research",
 };
 
-export function JobEditor({
+export function JobCard({
   resume,
   job,
   jobIndex,
   jobCount,
   hasModel,
   repeats,
-}: {
-  resume: ResumeSummary;
-  job: Job | null;
-  jobIndex: number;
-  jobCount: number;
-  hasModel: boolean;
-  repeats: Record<string, RepeatPromptModel>;
-}) {
-  if (!job) {
-    return (
-      <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
-        <h2 className="text-xl font-semibold">No job selected</h2>
-        <p className="mt-2 text-sm text-muted">
-          Add a job and tell us about it. Rough notes are fine.
-        </p>
-      </section>
-    );
-  }
-
-  return (
-    <JobForm
-      resume={resume}
-      job={job}
-      jobIndex={jobIndex}
-      jobCount={jobCount}
-      hasModel={hasModel}
-      repeats={repeats}
-    />
-  );
-}
-
-function JobForm({
-  resume,
-  job,
-  jobIndex,
-  jobCount,
-  hasModel,
-  repeats,
+  startOpen,
 }: {
   resume: ResumeSummary;
   job: Job;
@@ -78,31 +41,91 @@ function JobForm({
   jobCount: number;
   hasModel: boolean;
   repeats: Record<string, RepeatPromptModel>;
+  startOpen: boolean;
 }) {
-  const [state, action, pending] = useActionState(updateJob, null);
+  const [bulletsOpen, setBulletsOpen] = useState(startOpen);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
   const dates = formatJobDates(job.startDate, job.endDate, job.isCurrent);
+  const count = job.bullets.length;
+  const bulletLabel = bulletsOpen ? "Hide bullets" : count === 1 ? "Show 1 bullet" : `Show ${count} bullets`;
+
+  useEffect(() => {
+    if (!startOpen) {
+      return;
+    }
+
+    setBulletsOpen(true);
+    cardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [startOpen]);
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
-      <div className="flex flex-wrap gap-2">
-        <form action={moveJob}>
-          <input type="hidden" name="masterId" value={resume.id} />
-          <input type="hidden" name="jobId" value={job.id} />
-          <input type="hidden" name="direction" value="up" />
-          <Button type="submit" variant="secondary" disabled={jobIndex === 0}>
-            Move up
+    <article ref={cardRef} id={`job-${job.id}`} className="rounded-xl border border-line bg-surface p-4 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold">{job.title || "Untitled role"}</h3>
+          <p className="mt-1 text-sm text-muted">
+            {[job.company, dates || "No dates yet", kindLabels[job.kind]].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" aria-expanded={bulletsOpen} onClick={() => setBulletsOpen((open) => !open)}>
+            {bulletLabel}
           </Button>
-        </form>
-        <form action={moveJob}>
-          <input type="hidden" name="masterId" value={resume.id} />
-          <input type="hidden" name="jobId" value={job.id} />
-          <input type="hidden" name="direction" value="down" />
-          <Button type="submit" variant="secondary" disabled={jobIndex === jobCount - 1}>
-            Move down
+          <Button type="button" variant="secondary" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
+            {detailsOpen ? "Hide details" : "Edit job"}
           </Button>
-        </form>
+          <form action={moveJob}>
+            <input type="hidden" name="masterId" value={resume.id} />
+            <input type="hidden" name="jobId" value={job.id} />
+            <input type="hidden" name="direction" value="up" />
+            <Button type="submit" variant="secondary" disabled={jobIndex === 0}>
+              Move up
+            </Button>
+          </form>
+          <form action={moveJob}>
+            <input type="hidden" name="masterId" value={resume.id} />
+            <input type="hidden" name="jobId" value={job.id} />
+            <input type="hidden" name="direction" value="down" />
+            <Button type="submit" variant="secondary" disabled={jobIndex === jobCount - 1}>
+              Move down
+            </Button>
+          </form>
+        </div>
       </div>
+      {detailsOpen ? (
+        <JobForm resume={resume} job={job} onRemove={() => setRemoveOpen(true)} />
+      ) : null}
+      {bulletsOpen ? (
+        <JobBullets resumeId={resume.id} job={job} hasModel={hasModel} repeats={repeats} />
+      ) : null}
+      <RemoveJobDialog
+        open={removeOpen}
+        onClose={() => setRemoveOpen(false)}
+        masterId={resume.id}
+        jobId={job.id}
+        label={job.title || job.company}
+        resumeName={resume.name}
+        bulletCount={job.bullets.length}
+      />
+    </article>
+  );
+}
+
+function JobForm({
+  resume,
+  job,
+  onRemove,
+}: {
+  resume: ResumeSummary;
+  job: Job;
+  onRemove: () => void;
+}) {
+  const [state, action, pending] = useActionState(updateJob, null);
+
+  return (
+    <div className="mt-4 border-t border-line pt-4">
       <form
         key={`${job.id}:${job.title}:${job.company}:${job.startDate}:${job.endDate}:${job.isCurrent}:${job.kind}:${job.companyContext}:${String(job.isConfidential)}:${String(job.hasExternalClient)}`}
         action={action}
@@ -117,7 +140,6 @@ function JobForm({
           defaultValue={job.company}
           error={state?.fieldErrors?.company}
         />
-        <p className="text-sm text-muted">{dates || "No dates yet"}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
             label="Start"
@@ -151,10 +173,10 @@ function JobForm({
             </option>
           ))}
         </SelectField>
-        <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor="companyContext">
+        <label className="flex flex-col gap-1.5 text-sm font-medium" htmlFor={`company-context-${job.id}`}>
           Company context
           <textarea
-            id="companyContext"
+            id={`company-context-${job.id}`}
             name="companyContext"
             defaultValue={job.companyContext}
             rows={4}
@@ -179,47 +201,53 @@ function JobForm({
             {state.message}
           </p>
         ) : null}
-        <Button type="submit" disabled={pending} className="self-start">
-          {pending ? "Saving…" : "Save changes"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>
+            {pending ? "Saving…" : "Save changes"}
+          </Button>
+          <Button type="button" variant="danger" onClick={onRemove}>
+            Remove job
+          </Button>
+        </div>
       </form>
-      <div className="mt-6 flex flex-col gap-4 border-t border-line pt-4">
-        <h3 className="text-lg font-semibold">Bullets</h3>
-        {job.bullets.length === 0 ? (
-          <p className="text-sm text-muted">No bullets yet. Add what you actually did.</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {job.bullets.map((bullet, index) => (
-              <BulletRow
-                key={bullet.id}
-                masterId={resume.id}
-                bullet={bullet}
-                index={index}
-                count={job.bullets.length}
-                showHonor={false}
-                hasModel={hasModel}
-                repeat={repeats[bullet.id] ?? null}
-              />
-            ))}
-          </ul>
-        )}
-        <AddBullet masterId={resume.id} parentName="jobId" parentId={job.id} showHonor={false} />
-      </div>
-      <div className="mt-6">
-        <Button variant="danger" onClick={() => setRemoveOpen(true)}>
-          Remove job
-        </Button>
-      </div>
-      <RemoveJobDialog
-        open={removeOpen}
-        onClose={() => setRemoveOpen(false)}
-        masterId={resume.id}
-        jobId={job.id}
-        label={job.title || job.company}
-        resumeName={resume.name}
-        bulletCount={job.bullets.length}
-      />
-    </section>
+    </div>
+  );
+}
+
+function JobBullets({
+  resumeId,
+  job,
+  hasModel,
+  repeats,
+}: {
+  resumeId: string;
+  job: Job;
+  hasModel: boolean;
+  repeats: Record<string, RepeatPromptModel>;
+}) {
+  return (
+    <div className="mt-4 flex flex-col gap-4 border-t border-line pt-4">
+      <h4 className="text-sm font-semibold">Bullets</h4>
+      {job.bullets.length === 0 ? (
+        <p className="text-sm text-muted">No bullets yet. Add what you actually did.</p>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {job.bullets.map((bullet, index) => (
+            <BulletRow
+              key={bullet.id}
+              masterId={resumeId}
+              bullet={bullet}
+              index={index}
+              count={job.bullets.length}
+              showHonor={false}
+              hasModel={hasModel}
+              repeat={repeats[bullet.id] ?? null}
+            />
+          ))}
+        </ul>
+      )}
+      <AddBullet masterId={resumeId} parentName="jobId" parentId={job.id} showHonor={false} />
+    </div>
   );
 }
 

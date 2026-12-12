@@ -245,6 +245,8 @@ export function contentWords(value: string) {
   ];
 }
 
+const SETTING = /\b(?:on|for|in|with|within|across)\s+(?:an?\s+|the\s+)?(.+)$/i;
+
 export function looselyCovers(name: string, text: string) {
   if (covered(name, [], [text])) {
     return true;
@@ -258,7 +260,18 @@ export function looselyCovers(name: string, text: string) {
 
   const hay = text.toLowerCase();
   const hits = words.filter((word) => hay.includes(word));
-  return hits.length >= 2 && hits.length / words.length >= 0.5;
+
+  if (hits.length < 2 || hits.length / words.length < 0.5) {
+    return false;
+  }
+
+  const setting = name.match(SETTING)?.[1]?.trim() ?? "";
+
+  if (!setting || setting.toLowerCase() === name.trim().toLowerCase()) {
+    return true;
+  }
+
+  return covered(setting, [], [text]);
 }
 
 export function coverFromEvidence(
@@ -266,6 +279,7 @@ export function coverFromEvidence(
   shown: { name: string; quote: string }[],
   bullets: EvidenceBullet[],
   skills: string[],
+  jobs: { company: string; title: string; context: string }[] = [],
 ) {
   return rows.map((row) => {
     if (row.covered) {
@@ -283,18 +297,22 @@ export function coverFromEvidence(
       return row;
     }
 
-    const bullet = bullets.find((item) => item.text.toLowerCase().includes(quote.toLowerCase()));
-    const skill = skills.find((item) => item.toLowerCase().includes(quote.toLowerCase()));
+    const needle = quote.toLowerCase();
+    const bullet = bullets.find((item) => item.text.toLowerCase().includes(needle));
+    const skill = skills.find((item) => item.toLowerCase().includes(needle));
+    const job = jobs.find((item) => [item.title, item.company, item.context].join("\n").toLowerCase().includes(needle));
 
-    if (!bullet && !skill) {
+    if (!bullet && !skill && !job) {
       return row;
     }
 
-    return {
-      ...row,
-      covered: true,
-      where: bullet ? `${bullet.company}, bullet ${bullet.number}` : "Skills",
-    };
+    const where = bullet
+      ? `${bullet.company}, bullet ${bullet.number}`
+      : skill
+        ? "Skills"
+        : job?.company.trim() || "Untitled";
+
+    return { ...row, covered: true, where };
   });
 }
 

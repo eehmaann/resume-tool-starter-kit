@@ -142,7 +142,7 @@ export async function runTailoring(input: RunInput) {
 
     if (!done.has("claims")) {
       await beat(admin, input);
-      const checked = claimsStage(loaded, content, summary, todayUtc);
+      const checked = claimsStage(loaded, content, summary, todayUtc, chosenStrengthNames(strengths));
       content = checked.content;
       summary = checked.summary;
       await saveContent(admin, input, content, summary, strengths, null, null, checked.remaining);
@@ -332,7 +332,11 @@ async function adaptStage(input: RunInput, profile: StoredJobProfile, content: T
   };
 }
 
-function summaryCheck(loaded: Bundle) {
+function chosenStrengthNames(strengths: { chosen?: boolean; name?: string }[]) {
+  return strengths.filter((item) => item.chosen && item.name?.trim()).map((item) => item.name?.trim() ?? "");
+}
+
+function summaryCheck(loaded: Bundle, strengthNames: string[] = []) {
   const companies = [
     ...new Set(
       [loaded.profile.company, ...loaded.jobs.map((job) => job.company)]
@@ -340,8 +344,7 @@ function summaryCheck(loaded: Bundle) {
         .filter((company) => company.length > 2),
     ),
   ];
-  const recent = loaded.jobs.find((job) => job.isCurrent) ?? loaded.jobs[0];
-  const identity = [recent?.title, loaded.profile.title].filter(Boolean).join(". ");
+  const identity = loaded.profile.title.trim();
   const themes = [...loaded.profile.themes]
     .sort((a, b) => b.weight - a.weight)
     .slice(0, 3)
@@ -358,6 +361,8 @@ function summaryCheck(loaded: Bundle) {
       skills: loaded.profile.skills.flatMap(skillNames),
       posting: loaded.profile.sourceText,
       sources: loaded.bullets.map((bullet) => bullet.text),
+      targetTitle: identity,
+      strengthNames,
     },
   };
 }
@@ -391,7 +396,7 @@ async function summaryStage(input: RunInput, loaded: Bundle, content: TailoredCo
     .map((item) => `${item.name} (${item.kind}): ${item.fit}\n${item.evidence.map((piece) => piece.quote).join("\n")}`)
     .join("\n\n");
   const problem = loaded.profile.likelyProblems[0]?.problem || "Not stated";
-  const check = summaryCheck(loaded);
+  const check = summaryCheck(loaded, selected.map((item) => item.name));
   const skillList = check.extra.skills?.join(", ") ?? "";
   let summary = await draftSummary(input.writer, strengthText, skillList, problem, check.identity, check.themes.join("; "), "None.");
   let problems = summaryProblems(summary, check.companies, check.hints, check.extra);
@@ -411,7 +416,7 @@ async function summaryStage(input: RunInput, loaded: Bundle, content: TailoredCo
   return { summary, strengths: proposed, skills, missing, detail };
 }
 
-function claimsStage(loaded: Bundle, content: TailoredContent, summary: string, today: Date) {
+function claimsStage(loaded: Bundle, content: TailoredContent, summary: string, today: Date, strengthNames: string[] = []) {
   const masterTexts = loaded.bullets.map((bullet) => bullet.text);
   const names = loaded.profile.skills.flatMap(skillNames);
   const removed: string[] = [];
@@ -430,7 +435,7 @@ function claimsStage(loaded: Bundle, content: TailoredContent, summary: string, 
   }));
   const stripped = stripUngivenNumbers(summary, masterTexts);
   removed.push(...stripped.removed);
-  const check = summaryCheck(loaded);
+  const check = summaryCheck(loaded, strengthNames);
   const summaryIssues = summaryProblems(stripped.text, check.companies, check.hints, check.extra);
 
   if (summaryIssues.length > 0) {
@@ -551,7 +556,7 @@ async function reviewStage(
     const revision = await reviseTailored(input.writer, masterDocument(loaded), tailoredDocument(currentSummary, current), fixes.join("\n"));
     const names = loaded.profile.skills.flatMap(skillNames);
     const masterTexts = loaded.bullets.map((bullet) => bullet.text);
-    const check = summaryCheck(loaded);
+    const check = summaryCheck(loaded, chosenStrengthNames(strengths));
     const revised = stripUngivenNumbers(revision.summary, masterTexts).text;
     currentSummary = keepValidSummary(currentSummary, revised, check.companies, check.hints, check.extra);
     const byId = new Map(revision.bullets.map((bullet) => [bullet.bulletId, bullet.text]));

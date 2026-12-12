@@ -68,7 +68,7 @@ describe("must-haves", () => {
     expect(rows.find((row) => row.name === "SQL and Python")?.covered).toBe(false);
   });
 
-  it("covers a capability when the bullet shows the work without the posting's full phrase", () => {
+  it("does not treat a job title's ordinary words as the audience the requirement names", () => {
     const rows = mustHaveRows(
       [
         skill({ capability: "Product/UX design on a B2B product", need: "any", requirement: "must" }),
@@ -79,9 +79,9 @@ describe("must-haves", () => {
         skills: [],
         jobs: [
           {
-            company: "Black Duck",
+            company: "Parcelpoint",
             title: "Staff Product Designer",
-            context: "",
+            context: "Security products sold to other companies.",
             position: 0,
             isCurrent: true,
             bullets: [{ text: "Designed the workflow for a security product used by enterprise teams.", position: 0, isHonor: false }],
@@ -90,8 +90,21 @@ describe("must-haves", () => {
       },
     );
 
-    expect(rows.find((row) => row.name.startsWith("Product"))?.covered).toBe(true);
+    expect(rows.find((row) => row.name.startsWith("Product"))?.covered).toBe(false);
     expect(rows.find((row) => row.name.startsWith("Self-motivation"))?.covered).toBe(false);
+  });
+
+  it("counts a setting when the quote shows that audience, even in different words", () => {
+    const rows = coverFromEvidence(
+      [{ name: "Product/UX design on a B2B product", weight: 1, covered: false, where: "Not in your master resume", postingWords: "", kind: "skill" }],
+      [{ name: "Product/UX design on a B2B product", quote: "Security products sold to other companies" }],
+      [{ company: "Parcelpoint", title: "Staff Product Designer", number: 1, text: "Designed the workflow for a security product used by enterprise teams." }],
+      [],
+      [{ company: "Parcelpoint", title: "Staff Product Designer", context: "Security products sold to other companies." }],
+    );
+
+    expect(rows[0]?.covered).toBe(true);
+    expect(rows[0]?.where).toBe("Parcelpoint");
   });
 
   it("accepts a shown match only when the quote is in the resume", () => {

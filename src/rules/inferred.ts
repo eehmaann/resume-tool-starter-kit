@@ -7,7 +7,7 @@ export function acceptInferred(input: {
   source: string;
   namedSkills: string[];
   allowDrafts: boolean;
-  skills: { name: string; evidence: string; strength: "strong" | "moderate" }[];
+  skills: { name: string; evidence: string; strength: "strong" | "moderate"; kind?: "skill" | "setting" }[];
   bullets: { text: string; evidence: string }[];
 }): UploadInferred[] {
   const named = new Set(input.namedSkills.map((skill) => skill.trim().toLowerCase()));
@@ -26,7 +26,13 @@ export function acceptInferred(input: {
       continue;
     }
 
-    if (!name.includes(" ") && !containsWording(input.source, name)) {
+    const setting = skill.kind === "setting";
+
+    if (setting && containsWording(input.source, name)) {
+      continue;
+    }
+
+    if (!setting && !name.includes(" ") && !containsWording(input.source, name)) {
       continue;
     }
 
