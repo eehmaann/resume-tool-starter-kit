@@ -5,7 +5,9 @@ import { useState } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { createSecondMaster, saveFitReason } from "@/app/(app)/resumes/fit-actions";
+import { PortfolioDrafts } from "@/components/portfolio-drafts";
 import { Button, buttonClassName } from "@/components/ui/button";
+import type { PortfolioJob, PortfolioSuggestion } from "@/lib/portfolio-suggestions";
 import type { LikelyProblem } from "@/rules/job-profile";
 import type { FitTier, MustHaveRow } from "@/rules/fit-check";
 
@@ -62,6 +64,8 @@ export type FitCheckProps = {
   postingLine: string;
   sourceText: string;
   reason: string;
+  portfolioSuggestions: PortfolioSuggestion[];
+  portfolioJobs: PortfolioJob[];
 };
 
 export function FitCheck(props: FitCheckProps) {
@@ -135,6 +139,12 @@ export function FitCheck(props: FitCheckProps) {
           </p>
         ) : null}
       </section>
+      <PortfolioDrafts
+        profileId={props.profileId}
+        masterId={props.masterId}
+        suggestions={props.portfolioSuggestions}
+        jobs={props.portfolioJobs}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-xl border border-line bg-surface p-4 text-sm shadow-sm">
           <h2 className="text-base font-semibold">Must-haves</h2>

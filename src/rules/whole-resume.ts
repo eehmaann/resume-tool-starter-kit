@@ -1,12 +1,12 @@
-import { openingVerb } from "@/rules/verb-strength";
+import { openingVerb, verbIsStronger } from "@/rules/verb-strength";
 import { careerYears, levelWords } from "@/rules/tailor";
 
-const ladder = [
-  ["helped", "assisted", "supported", "contributed", "aided"],
-  ["worked", "collaborated", "participated", "joined"],
-  ["designed", "built", "created", "wrote", "developed", "researched", "ran", "improved", "made"],
-  ["led", "managed", "owned", "directed", "supervised", "headed"],
-  ["defined", "established"],
+const synonymGroups = [
+  ["helped", "assisted", "supported", "aided"],
+  ["led", "managed", "directed", "supervised", "headed"],
+  ["cut", "reduced", "decreased", "lowered"],
+  ["increased", "grew", "raised"],
+  ["built", "created", "developed", "made"],
 ];
 
 const pastOf: Record<string, string> = {
@@ -90,6 +90,27 @@ function replaceOpening(text: string, next: string) {
   return text.replace(/^[A-Za-z]+/, (word) => (word[0] === word[0].toUpperCase() ? next[0].toUpperCase() + next.slice(1) : next));
 }
 
+function sameMeaning(word: string) {
+  return synonymGroups.find((group) => group.includes(word));
+}
+
+function nextSynonym(word: string, seen: Map<string, number>) {
+  const group = sameMeaning(word);
+
+  if (!group) {
+    return undefined;
+  }
+
+  return group
+    .filter((item) => item !== word && (seen.get(item) ?? 0) < 2 && !verbIsStronger(word, item))
+    .sort((a, b) => (seen.get(a) ?? 0) - (seen.get(b) ?? 0) || group.indexOf(a) - group.indexOf(b))[0];
+}
+
+function replaceWord(text: string, from: string, to: string) {
+  const pattern = new RegExp(`(?<![A-Za-z-])${from}(?![A-Za-z-])`, "i");
+  return text.replace(pattern, (word) => (word[0] === word[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to));
+}
+
 function balanceVerbs(bullets: CheckedBullet[], issues: ResumeIssue[]) {
   const counts = new Map<string, number>();
 
@@ -112,18 +133,16 @@ function balanceVerbs(bullets: CheckedBullet[], issues: ResumeIssue[]) {
 
     const verb = openingVerb(bullet.text);
     const used = (seen.get(verb) ?? 0) + 1;
-    seen.set(verb, used);
 
     if ((counts.get(verb) ?? 0) <= 2 || used <= 2) {
+      seen.set(verb, used);
       return bullet;
     }
 
-    const group = ladder.find((verbs) => verbs.includes(verb));
-    const replacement = group
-      ?.filter((item) => item !== verb)
-      .sort((a, b) => (seen.get(a) ?? 0) - (seen.get(b) ?? 0))[0];
+    const replacement = nextSynonym(verb, seen);
 
     if (!replacement) {
+      seen.set(verb, used);
       if (!warned.has(verb)) {
         warned.add(verb);
         issues.push({
@@ -171,15 +190,31 @@ function fixNumberStyle(text: string) {
   return text.replace(/(\d+(?:\.\d+)?)\s+percent\b/gi, "$1%");
 }
 
+function notableWords(text: string) {
+  const words = new Set<string>();
+
+  for (const token of text.match(/[A-Za-z]+(?:-[A-Za-z]+)*/g) ?? []) {
+    if (token.includes("-")) {
+      continue;
+    }
+
+    const word = token.toLowerCase();
+
+    if (word.length >= 6 && !stopWords.has(word)) {
+      words.add(word);
+    }
+  }
+
+  return words;
+}
+
 function repeatedWords(bullets: CheckedBullet[], skillNames: string[], issues: ResumeIssue[]) {
   const counts = new Map<string, number>();
   const skills = new Set(skillNames.map((name) => name.toLowerCase()));
 
   for (const bullet of bullets) {
-    const words = bullet.text.toLowerCase().match(/[a-z]{6,}/g) ?? [];
-
-    for (const word of new Set(words)) {
-      if (stopWords.has(word) || skills.has(word)) {
+    for (const word of notableWords(bullet.text)) {
+      if (skills.has(word)) {
         continue;
       }
 
@@ -187,15 +222,51 @@ function repeatedWords(bullets: CheckedBullet[], skillNames: string[], issues: R
     }
   }
 
-  for (const [word, count] of counts) {
-    if (count > 2) {
+  const seen = new Map<string, number>();
+  const warned = new Set<string>();
+
+  return bullets.map((bullet) => {
+    let text = bullet.text;
+
+    for (const word of notableWords(bullet.text)) {
+      if (skills.has(word)) {
+        continue;
+      }
+
+      const used = (seen.get(word) ?? 0) + 1;
+
+      if ((counts.get(word) ?? 0) <= 2 || used <= 2) {
+        seen.set(word, used);
+        continue;
+      }
+
+      const replacement = nextSynonym(word, seen);
+      const next = replacement ? replaceWord(text, word, replacement) : text;
+
+      if (!replacement || next === text) {
+        seen.set(word, used);
+        if (!warned.has(word)) {
+          warned.add(word);
+          issues.push({
+            check: "Repeated words",
+            action: "warning",
+            message: `"${word}" appears in ${counts.get(word)} bullets, and there is no same-meaning swap.`,
+          });
+        }
+        continue;
+      }
+
+      seen.set(replacement, (seen.get(replacement) ?? 0) + 1);
       issues.push({
         check: "Repeated words",
-        action: "warning",
-        message: `"${word}" appears in ${count} bullets. A same-meaning word would vary it.`,
+        action: "fixed",
+        message: `Changed "${word}" to "${replacement}" so the same word is not used more than twice.`,
       });
+      text = next;
     }
-  }
+
+    return text === bullet.text ? bullet : { ...bullet, text };
+  });
 }
 
 function sameResult(bullets: CheckedBullet[], issues: ResumeIssue[]) {
@@ -265,15 +336,17 @@ function mustHavesVisible(input: {
   bullets: CheckedBullet[];
   skillsText: string;
   coveredMustNames: string[];
+  softSkillNames: string[];
   issues: ResumeIssue[];
 }) {
   const shown = `${input.summary}\n${input.bullets.map((bullet) => bullet.text).join("\n")}`.toLowerCase();
   const skills = input.skillsText.toLowerCase();
+  const soft = new Set(input.softSkillNames.map((name) => name.trim().toLowerCase()));
 
   for (const name of input.coveredMustNames) {
     const needle = name.trim().toLowerCase();
 
-    if (needle.length < 2) {
+    if (needle.length < 2 || soft.has(needle)) {
       continue;
     }
 
@@ -389,6 +462,7 @@ export function checkWholeResume(input: {
   coveredMustNames: string[];
   topMustNames: string[];
   skillNames: string[];
+  softSkillNames?: string[];
   focusWords: string;
   mostRecentJobId: string | null;
   jobs: { title: string; startDate: string | null; endDate: string | null; isCurrent: boolean }[];
@@ -407,19 +481,28 @@ export function checkWholeResume(input: {
   }
 
   bullets = fixTense(bullets, issues);
+  const beforeSynonyms = new Map(bullets.map((bullet) => [bullet.id, bullet.text]));
   bullets = balanceVerbs(bullets, issues);
+  bullets = repeatedWords(bullets, input.skillNames, issues);
+  const synonymIds = bullets.filter((bullet) => bullet.text !== beforeSynonyms.get(bullet.id)).map((bullet) => bullet.id);
 
   if (input.mostRecentJobId) {
     bullets = problemEarly(bullets, input.mostRecentJobId, input.focusWords, issues);
   }
 
-  repeatedWords(bullets, input.skillNames, issues);
   sameResult(bullets, issues);
   keywordBalance(`${summary}\n${bullets.map((bullet) => bullet.text).join("\n")}\n${input.skillsText}`, input.topMustNames, issues);
-  mustHavesVisible({ summary, bullets, skillsText: input.skillsText, coveredMustNames: input.coveredMustNames, issues });
+  mustHavesVisible({
+    summary,
+    bullets,
+    skillsText: input.skillsText,
+    coveredMustNames: input.coveredMustNames,
+    softSkillNames: input.softSkillNames ?? [],
+    issues,
+  });
   variety(bullets, issues);
   yearsAndLevel(summary, input.jobs, input.today, issues);
   bannedTerms(`${summary}\n${bullets.map((bullet) => bullet.text).join("\n")}`, issues);
 
-  return { bullets, summary, issues };
+  return { bullets, summary, issues, synonymIds };
 }

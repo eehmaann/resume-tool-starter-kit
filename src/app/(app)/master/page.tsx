@@ -8,7 +8,7 @@ import { loadMaster } from "@/lib/master-data";
 import { firstParam } from "@/lib/paths";
 
 export const metadata = {
-  title: "Master resume · [App name]",
+  title: "Background · [App name]",
 };
 
 export default function MasterPage(props: {
@@ -55,6 +55,8 @@ export async function MasterContent({
       gaps={data.gaps}
       gapsSetup={data.gapsSetup}
       standout={data.standout}
+      keptPortfolios={data.keptPortfolios}
+      keptNotice={firstParam(params.kept) ?? null}
     />
   );
 }

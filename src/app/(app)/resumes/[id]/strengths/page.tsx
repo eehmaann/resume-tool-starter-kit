@@ -4,6 +4,7 @@ import { ChooseStrengths } from "@/components/choose-strengths";
 import { getSignedInUser } from "@/lib/auth";
 import { tailoredSetupMessage } from "@/lib/database-setup";
 import { loadTailored } from "@/lib/tailor-data";
+import { isPatternStrength, isVaguePatternName, resumePatterns } from "@/rules/tailor";
 
 export const metadata = {
   title: "Choose strengths · [App name]",
@@ -37,13 +38,18 @@ async function StrengthsContent({ params }: { params: Promise<{ id: string }> })
 
   const record = loaded.record;
   const heading = [record.company, record.title || record.name].filter(Boolean).join(" – ") || record.name;
+  const acrossBullets = record.strengths.filter((item) => isPatternStrength(item));
+  const storedPatterns = acrossBullets.filter((item) => !isVaguePatternName(item.name));
+  const patterns = storedPatterns.length > 0 ? storedPatterns : resumePatterns(record.content.jobs);
 
   return (
     <ChooseStrengths
       resumeId={record.id}
       heading={heading}
       summary={record.summary}
-      strengths={record.strengths}
+      strengths={patterns}
+      droppedAccomplishments={record.strengths.length - acrossBullets.length}
+      droppedVague={acrossBullets.length - storedPatterns.length}
       missing={record.content.missingStrengths}
       canRewrite={record.runState === "done" || record.runState === "stopped"}
     />

@@ -10,6 +10,7 @@ import {
   containsWording,
   draftForDocumentKind,
   draftFromBlocks,
+  uniqueNames,
   type DocumentBlock,
   type UploadBullet,
   type UploadDraft,
@@ -23,13 +24,15 @@ export async function readUpload(input: {
   blocks: DocumentBlock[];
   sourceText: string;
   kind: UploadDraft["kind"];
+  knownSkillNames?: string[];
 }): Promise<UploadDraft> {
+  const knownSkillNames = input.knownSkillNames ?? [];
   let draft = draftFromBlocks(input.blocks, input.sourceName, input.sourceText);
 
   if (input.kind === "artifact") {
     const namedSkills = draft.skills;
     draft = draftForDocumentKind(draft, "artifact");
-    const inferred = await inferForDraft(input.userId, { ...draft, skills: namedSkills });
+    const inferred = await inferForDraft(input.userId, { ...draft, skills: namedSkills }, knownSkillNames);
 
     return {
       ...draft,
@@ -47,7 +50,7 @@ export async function readUpload(input: {
   }
 
   draft = draftForDocumentKind(draft, "resume");
-  const inferred = await inferForDraft(input.userId, draft);
+  const inferred = await inferForDraft(input.userId, draft, knownSkillNames);
 
   return {
     ...draft,
@@ -62,7 +65,7 @@ async function recoverResume(userId: string, sourceText: string, sourceName: str
     const result = await generateText({
       model,
       output: Output.object({ schema: recoveredResumeSchema }),
-      prompt: parseUploadPrompt.replace("{text}", sourceText.slice(0, 24_000)),
+      prompt: parseUploadPrompt.replace("{text}", sourceText),
       maxRetries: 1,
       abortSignal: AbortSignal.timeout(20_000),
     });
@@ -170,10 +173,9 @@ function draftFromModel(
         field: containsWording(sourceText, item.field) ? item.field.trim() : "",
         honors: [],
       })),
-    skills: parsed.skills
-      .map((skill) => skill.trim())
-      .filter((skill) => skill && containsWording(sourceText, skill))
-      .map((skill) => ({ id: id("skill"), name: skill, shownInBullet: false })),
+    skills: uniqueNames(
+      parsed.skills.map((skill) => skill.trim()).filter((skill) => skill && containsWording(sourceText, skill)),
+    ).map((skill) => ({ id: id("skill"), name: skill, shownInBullet: false })),
     honors: [],
     inferred: [],
     inferenceNote: null,

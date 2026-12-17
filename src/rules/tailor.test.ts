@@ -3,6 +3,7 @@ import type { ProfileSkill } from "@/rules/job-profile";
 import {
   atsMatch,
   bulletLimits,
+  careerPatterns,
   chooseThree,
   combinedScore,
   creditShown,
@@ -10,10 +11,20 @@ import {
   keepStrengths,
   newPostingPhrase,
   pickAndOrder,
+  rankRoleSkills,
+  readingAreas,
   reviewDecision,
   scoreOutOf100,
+  fallbackSummary,
+  limitSummaryResults,
+  ensureResultSentence,
   keepValidSummary,
+  noteNamesBullet,
+  normalizeSummary,
+  patternLabel,
+  strengthLabel,
   summaryProblems,
+  summarySentences,
   type SourceBullet,
   type SourceJob,
 } from "@/rules/tailor";
@@ -135,6 +146,32 @@ describe("review loop", () => {
     expect(scoreOutOf100([5, 5, 5, 5, 5])).toBe(100);
     expect(scoreOutOf100([3, 4, 4, 4, 4])).toBe(76);
   });
+
+  it("explains the score as five areas worth 20 points each", () => {
+    const rows = readingAreas({
+      fit: 4,
+      strength: { score: 3, fix: "Move the strongest result up." },
+      differentiation: 2,
+      clarity: 5,
+      skim: 3,
+    });
+
+    expect(rows.map((row) => row.points)).toEqual([16, 12, 8, 20, 12]);
+    expect(rows.reduce((sum, row) => sum + row.points, 0)).toBe(scoreOutOf100([4, 3, 2, 5, 3]));
+    expect(rows.find((row) => row.id === "strength")?.fix).toBe("Move the strongest result up.");
+    expect(rows.find((row) => row.id === "clarity")?.fix).toBe("");
+    expect(readingAreas({ fit: 4 })).toEqual([]);
+  });
+
+  it("keeps role-related skills and leaves the rest off the tailored resume", () => {
+    const names = rankRoleSkills(
+      ["Figma", "PHP", "Embroidery"],
+      [skill("Figma", "must"), skill("PHP", "nice")],
+      "Built the flow in Figma.",
+    );
+
+    expect(names).toEqual(["Figma", "PHP"]);
+  });
 });
 
 describe("ats and posting phrases", () => {
@@ -192,7 +229,7 @@ describe("summary rules", () => {
     expect(summaryProblems(summary, [], ["Product designer"]).some((problem) => problem.includes("aiming at"))).toBe(true);
   });
 
-  it("requires the job title, the three strengths, and one or two results", () => {
+  it("requires the job title and one or two results", () => {
     const summary = [
       "Product Designer with 10+ years designing enterprise tools.",
       "Research, systems, and mentoring are the strengths that fit this role.",
@@ -211,7 +248,7 @@ describe("summary rules", () => {
     ).toBe(true);
     expect(
       summaryProblems(summary.replace("mentoring", "coaching"), ["Black Duck"], [], extra).some((problem) => problem.includes("mentoring")),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       summaryProblems(
         summary.replace("The work cut setup time by 75% and unlocked $2.1M.", "The work made the tools easier to use."),
@@ -256,6 +293,200 @@ describe("summary rules", () => {
 
     expect(keepValidSummary(valid, "At Black Duck, architected onboarding that unlocked $3M.", ["Black Duck"], ["Product designer"])).toBe(valid);
   });
+
+  it("does not split a numbered sentence or an initial", () => {
+    expect(summarySentences("1. Product Designer with years of practice.")).toEqual(["1. Product Designer with years of practice."]);
+    expect(summarySentences("U.S. teams adopted the system.")).toEqual(["U.S. teams adopted the system."]);
+  });
+
+  it("keeps a short strength name and shortens a bullet used as a name", () => {
+    expect(strengthLabel("Research, systems, and mentoring")).toBe("Research, systems, and mentoring");
+    expect(strengthLabel("Presented 3 options for handling import errors and convinced the team.")).toBe(
+      "Presented 3 options for handling import errors",
+    );
+    expect(strengthLabel("Designed and shipped an agentic AI app for creating talks in one week.")).toBe(
+      "Designed and shipped an agentic AI app",
+    );
+  });
+
+  it("folds extra periods into three sentences", () => {
+    const summary = normalizeSummary([
+      "Product Designer with a record of this work.",
+      "Research. Systems. Mentoring.",
+      "The work cut setup time by 75%.",
+    ]);
+
+    expect(summarySentences(summary)).toHaveLength(3);
+  });
+
+  it("builds a three-sentence summary from the career pattern and a copied result", () => {
+    const summary = fallbackSummary(
+      "Product Designer",
+      [
+        "Presented 3 options for handling import errors and convinced the team.",
+        "Designed the rebrand file so the team could review.",
+        "Cut support tickets by 30% after the launch.",
+      ],
+      ["Cut support tickets by 30% after the launch."],
+      ["Read AI"],
+      { posting: "Product Designer for the platform", skills: ["Figma"] },
+    );
+
+    expect(summary).not.toMatch(/named next|same kind of work|the pattern through the career/i);
+    expect(summarySentences(summary)[0]).toBe("Product Designer with a record of 3 options for handling import errors.");
+    expect(summarySentences(summary)[1]).toMatch(/the work keeps coming back to/i);
+    expect(summaryProblems(summary, ["Read AI"], [], {
+      targetTitle: "Product Designer",
+      strengthNames: [
+        "3 options for handling import errors",
+        "the rebrand file",
+        "support tickets by 30%",
+      ],
+      posting: "Product Designer for the platform",
+      skills: ["Figma"],
+      sources: ["Cut support tickets by 30% after the launch."],
+    })).toEqual([]);
+  });
+
+  it("turns a task into the pattern it shows", () => {
+    expect(patternLabel("Research, systems, and mentoring")).toBe("Research, systems, and mentoring");
+    expect(patternLabel("Presented 3 options for handling import errors and convinced the team.")).toBe(
+      "3 options for handling import errors",
+    );
+    expect(patternLabel("Designed the rebrand file so the team could review.")).toBe("the rebrand file");
+    expect(patternLabel("Designed and shipped an agentic AI app for creating talks in one week.")).toBe("an agentic AI app");
+  });
+
+  it("rejects a summary that gives directions", () => {
+    const summary = [
+      "Product Designer with the strengths named next.",
+      "Redesign clinic onboarding, Cut setup time for new clinics, and Built a shared configuration model.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(summary, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["clinic onboarding", "setup time", "configuration model"],
+    })).toEqual(expect.arrayContaining([
+      "Say what the work is. Do not use a stock opening.",
+      "Sentence 2 describes the pattern through the career, not a list of tasks.",
+    ]));
+  });
+
+  it("keeps the first two results when a sentence has more", () => {
+    const summary = [
+      "Product Designer whose career keeps returning to the same kind of work.",
+      "The pattern through the career is component libraries and mixed methods.",
+      "A shared system cut setup time by 75%, support tickets by 30%, and onboarding by 2 weeks.",
+    ].join(" ");
+    const limited = limitSummaryResults(summary);
+
+    expect(summarySentences(limited)[2]).toBe("A shared system cut setup time by 75%, support tickets by 30%.");
+    expect(summaryProblems(limited, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["component libraries", "mixed methods"],
+    })).not.toContain("Sentence 3 uses at most two results.");
+  });
+
+  it("accepts a plain form of the pattern in sentence 2", () => {
+    const summary = [
+      "Product Designer who ships tools other teams adopt.",
+      "The work keeps coming back to framing problems from the root and enabling other people.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(summary, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["Root-cause problem framing", "Team enablement"],
+    }).filter((problem) => problem.startsWith("Sentence 2"))).toEqual([]);
+
+    const research = [
+      "Product Designer who ships tools other teams adopt.",
+      "The work keeps coming back to mixed methods and component libraries.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(research, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["Mixed-methods customer research", "component libraries"],
+    }).filter((problem) => problem.startsWith("Sentence 2"))).toEqual([]);
+  });
+
+  it("does not reject sentence 2 for leaving out a pattern label", () => {
+    const summary = [
+      "Product Designer who ships tools other teams adopt.",
+      "The work keeps coming back to component libraries.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(summary, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["component libraries", "Team enablement"],
+    }).some((problem) => problem.startsWith("Sentence 2 shows these patterns"))).toBe(false);
+  });
+
+  it("does not reject a summary for the skill names in the title and the patterns", () => {
+    const summary = [
+      "Product Designer who ships tools other teams adopt.",
+      "The work keeps coming back to AI-built products, research, and system building.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(summary, [], [], {
+      targetTitle: "Product Designer",
+      skills: ["AI", "Product Design", "design", "research", "systems", "Figma", "fluency", "prototyping"],
+      strengthNames: ["AI-built shipped products", "system building", "Root-cause problem framing"],
+    }).includes("Use at most 3 skill names.")).toBe(false);
+  });
+
+  it("finds the bullet a score note is asking to move", () => {
+    expect(noteNamesBullet(
+      "Move the bulk tool onboarding bullet up as the lead.",
+      "Architected the bulk tool onboarding feature for Software Risk Manager.",
+    )).toBe(true);
+    expect(noteNamesBullet(
+      "Move the bulk tool onboarding bullet up as the lead.",
+      "Facilitated cross-functional workshops that used service blueprints.",
+    )).toBe(false);
+  });
+
+  it("does not require a general word such as fluency in sentence 2", () => {
+    const summary = [
+      "Product Designer who ships tools other teams adopt.",
+      "The work keeps coming back to component libraries and mixed methods.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(summary, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["component libraries", "fluency", "mixed methods"],
+    })).toEqual([]);
+  });
+
+  it("keeps a new opening when the last sentence has no number", () => {
+    const summary = [
+      "Product Designer who ships tools other teams adopt.",
+      "The work keeps coming back to component libraries and mixed methods.",
+      "The team adopted the system.",
+    ].join(" ");
+    const next = ensureResultSentence(summary, ["A shared system cut setup time by 75%."], []);
+
+    expect(summarySentences(next)[0]).toBe("Product Designer who ships tools other teams adopt.");
+    expect(summarySentences(next)[2]).toBe("A shared system cut setup time by 75%.");
+    expect(summaryProblems(next, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["component libraries", "mixed methods"],
+    })).not.toContain("Sentence 3 gives one or two results, with numbers copied from the master resume.");
+  });
+
+  it("does not treat a meeting ratio as a result", () => {
+    expect(fallbackSummary(
+      "Product Designer",
+      ["Research, systems, and mentoring", "Clinic workflow design", "Shared configuration"],
+      ["Mentored designers through workshops, 1:1s and weekly design reviews."],
+      [],
+    )).toBe("");
+  });
 });
 
 describe("shown skills", () => {
@@ -270,7 +501,7 @@ describe("shown skills", () => {
 });
 
 describe("strengths", () => {
-  it("drops a strength whose evidence is not a quote from the bullet", () => {
+  it("drops a single accomplishment and a quote that is not in the bullet", () => {
     const kept = keepStrengths(
       [
         {
@@ -278,8 +509,19 @@ describe("strengths", () => {
           kind: "pattern",
           fit: "Must-have",
           shownIn: "Fernway",
-          evidence: [{ bulletId: "b1", quote: "component library" }],
+          evidence: [
+            { bulletId: "b1", quote: "component library" },
+            { bulletId: "b2", quote: "shared components" },
+          ],
           skills: ["Figma"],
+        },
+        {
+          name: "One launch",
+          kind: "pattern",
+          fit: "One bullet",
+          shownIn: "Fernway",
+          evidence: [{ bulletId: "b1", quote: "component library" }],
+          skills: [],
         },
         {
           name: "Invented",
@@ -290,21 +532,54 @@ describe("strengths", () => {
           skills: [],
         },
       ],
-      [{ id: "b1", text: "Built a component library used by 12 designers." }],
+      [
+        { id: "b1", text: "Built a component library used by 12 designers." },
+        { id: "b2", text: "Extended the shared components for clinic intake." },
+      ],
     );
 
     expect(kept.map((item) => item.name)).toEqual(["Design systems"]);
   });
 
-  it("picks 3 strengths and prefers patterns that cover different bullets", () => {
+  it("picks patterns that cover different bullets and skips a single accomplishment", () => {
     const chosen = chooseThree([
       strength("Systems", "pattern", ["a", "b"]),
       strength("Research", "pattern", ["c"]),
+      strength("Mentoring", "pattern", ["e", "f"]),
       strength("Same systems", "pattern", ["a", "b"]),
       strength("Revenue", "bullet", ["d"]),
     ]);
 
-    expect(chosen.map((item) => item.name)).toEqual(["Systems", "Research", "Revenue"]);
+    expect(chosen.map((item) => item.name)).toEqual(["Systems", "Mentoring"]);
+  });
+
+  it("finds a pattern that shows up in more than one bullet", () => {
+    const patterns = careerPatterns([
+      { id: "a", company: "Fernway", text: "Built a component library used by 12 designers." },
+      { id: "b", company: "Northwind", text: "Extended the component library for clinic intake." },
+      { id: "c", company: "Fernway", text: "Cut support tickets by 30% after the launch." },
+    ]);
+
+    expect(patterns.every((item) => new Set(item.evidence.map((piece) => piece.bulletId)).size >= 2)).toBe(true);
+    expect(patterns.some((item) => item.name.toLowerCase().includes("component"))).toBe(true);
+    expect(patterns.some((item) => item.evidence.length === 1)).toBe(false);
+  });
+
+  it("does not treat a vague word as a strength", () => {
+    const patterns = careerPatterns([
+      { id: "a", company: "Fernway", text: "Built design fluency across the clinic team." },
+      { id: "b", company: "Northwind", text: "Grew fluency with the research practice." },
+    ]);
+    const summary = fallbackSummary(
+      "Product Designer",
+      ["Fluency", "System building", "AI-built products"],
+      ["Unified a siloed 7-person design team across 3 products."],
+      [],
+    );
+
+    expect(patterns.every((item) => !/fluency/i.test(item.name))).toBe(true);
+    expect(summary).not.toMatch(/fluency|same kind of work/i);
+    expect(summarySentences(summary)[2]).toBe("Unified a siloed 7-person design team across 3 products.");
   });
 });
 
@@ -333,9 +608,84 @@ describe("whole resume", () => {
     });
 
     expect(result.bullets.map((item) => item.text)[2]).toBe("Managed three.");
+    expect(result.synonymIds).toEqual(["b2"]);
     expect(result.issues.some((issue) => issue.check === "Opening verbs" && issue.action === "fixed")).toBe(true);
   });
+
+  it("does not treat a same-strength verb as a synonym", () => {
+    const result = checkWholeResume({
+      bullets: ["Designed one.", "Designed two.", "Designed three."].map((text, index) => wholeBullet(text, index)),
+      summary: "",
+      skillsText: "",
+      coveredMustNames: [],
+      topMustNames: [],
+      skillNames: [],
+      focusWords: "",
+      mostRecentJobId: null,
+      jobs: [],
+      today,
+    });
+
+    expect(result.bullets.map((item) => item.text)).toEqual(["Designed one.", "Designed two.", "Designed three."]);
+    expect(result.issues.some((issue) => issue.message.includes("no same-meaning swap"))).toBe(true);
+  });
+
+  it("swaps the third use of an opening verb for a same-meaning word", () => {
+    const result = checkWholeResume({
+      bullets: ["Cut one.", "Cut two.", "Cut three."].map((text, index) => wholeBullet(text, index)),
+      summary: "",
+      skillsText: "",
+      coveredMustNames: [],
+      topMustNames: [],
+      skillNames: [],
+      focusWords: "",
+      mostRecentJobId: null,
+      jobs: [],
+      today,
+    });
+
+    expect(result.bullets.map((item) => item.text)).toEqual(["Cut one.", "Cut two.", "Reduced three."]);
+  });
+
+  it("swaps a repeated word and leaves a hyphenated word alone", () => {
+    const result = checkWholeResume({
+      bullets: [
+        "Shipped the created portal for the first group.",
+        "Shipped the created portal for the second group.",
+        "Shipped the created portal for the third group.",
+        "Shipped an AI-assisted coding aid.",
+        "Reviewed an AI-assisted coding aid.",
+        "Tested an AI-assisted coding aid.",
+      ].map((text, index) => wholeBullet(text, index)),
+      summary: "",
+      skillsText: "",
+      coveredMustNames: [],
+      topMustNames: [],
+      skillNames: [],
+      focusWords: "",
+      mostRecentJobId: null,
+      jobs: [],
+      today,
+    });
+
+    expect(result.bullets.map((item) => item.text)[2]).toBe("Shipped the built portal for the third group.");
+    expect(result.bullets.slice(3).map((item) => item.text).every((text) => text.includes("AI-assisted"))).toBe(true);
+    expect(result.issues.some((issue) => issue.message.includes('"assisted"'))).toBe(false);
+  });
 });
+
+function wholeBullet(text: string, index: number) {
+  return {
+    id: `b${index}`,
+    jobId: "job",
+    text,
+    isHonor: false,
+    isCurrent: true,
+    pinned: false,
+    score: 10,
+    accomplishmentTypes: [] as string[],
+  };
+}
 
 function strength(name: string, kind: "pattern" | "bullet", ids: string[]) {
   return {

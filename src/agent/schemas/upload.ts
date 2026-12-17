@@ -69,25 +69,21 @@ export const uploadDraftSchema = uploadEditsSchema.extend({
   sourceText: z.string(),
 });
 
+const inferredSkill = z.object({
+  name: z.string(),
+  evidence: z.string(),
+  strength: z.enum(["strong", "moderate"]),
+  kind: z.enum(["skill", "setting"]).default("skill"),
+});
+
+const inferredBullet = z.object({
+  text: z.string(),
+  evidence: z.string(),
+});
+
 export const inferredAnswerSchema = z.object({
-  skills: z
-    .array(
-      z.object({
-        name: z.string(),
-        evidence: z.string(),
-        strength: z.enum(["strong", "moderate"]),
-        kind: z.enum(["skill", "setting"]).default("skill"),
-      }),
-    )
-    .max(12),
-  bullets: z
-    .array(
-      z.object({
-        text: z.string(),
-        evidence: z.string(),
-      }),
-    )
-    .max(8),
+  skills: z.array(inferredSkill),
+  bullets: z.array(inferredBullet),
 });
 
 export const recoveredResumeSchema = z.object({
@@ -102,19 +98,16 @@ export const recoveredResumeSchema = z.object({
         isCurrent: z.boolean(),
         context: z.string(),
         kind: z.enum(jobKinds),
-        bullets: z.array(z.string()).max(12),
+        bullets: z.array(z.string()),
       }),
-    )
-    .max(12),
-  education: z
-    .array(
-      z.object({
-        school: z.string(),
-        degree: z.string(),
-        field: z.string(),
-      }),
-    )
-    .max(8),
-  skills: z.array(z.string()).max(60),
+    ),
+  education: z.array(
+    z.object({
+      school: z.string(),
+      degree: z.string(),
+      field: z.string(),
+    }),
+  ),
+  skills: z.array(z.string()),
   summarySkipped: z.boolean(),
 });

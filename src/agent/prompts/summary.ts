@@ -1,10 +1,10 @@
-export const summaryPrompt = `Return exactly 3 sentences, as 3 separate strings. About 60 words in total. No sentence over 25 words. Use only the 3 strengths and the bullets quoted under them.
+export const summaryPrompt = `Return exactly 3 sentences, as 3 separate strings. About 60 words in total. No sentence over 25 words. Use only the strengths below and the bullets quoted under them. There may be one, two, or three. Do not add an accomplishment to reach three.
 
 The line under the person's name is already the job title below. Do not change it.
 
-Sentence 1 repeats that job title, then says in a plain way why a reader should believe the person can do the job. General is fine. A cliché is not. Include years only when the bullets support them, copied exactly, including ~. Shape: "Product Designer with 10+ years designing enterprise tools." Do not open with "At". Do not name an employer.
+Sentence 1 repeats that job title, then says in a plain way why the career shows the person can do the job. Name the through-line. General is fine. A cliché is not. Include years only when the bullets support them, copied exactly, including ~. Shape: "Product Designer with 10+ years designing enterprise tools." Do not open with "At". Do not name an employer. Do not say what the next sentence will do, and do not write "with the strengths named next," "as follows," or "the strengths are."
 
-Sentence 2 names those three strengths, the patterns that make this resume a fit for the job. Use each strength's name. Do not add a fourth. Do not swap in a generic quality.
+Sentence 2 is one plain sentence about the pattern that runs through the career, using each strength you were given. Say what the person keeps doing, as a pattern, not as a list of tasks and not as instructions. Do not start a clause with a bare verb from a bullet, such as Design, Prototyped, or Led. Do not paste the opening of a bullet. A short pattern name can be woven in. If a name is only the opening of a bullet, describe the pattern from the quotes. Shape: "The through-line is taking a complex workflow from the first sketch to a tool teams adopt, including the research that changed the plan and the system other designers reused." Do not add a strength that was not given. Do not swap in a generic quality.
 
 Sentence 3 gives one or two results, with numbers copied exactly from the bullets, that fit problems like the one this hire is meant to solve. Do not invent, add, average, or round a number. If only one fitting number exists, use one. Past tense for results.
 

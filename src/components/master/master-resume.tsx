@@ -13,7 +13,9 @@ import { ResumeMenu } from "@/components/master/resume-menu";
 import { SkillsSection } from "@/components/master/skills-section";
 import { TryAgain } from "@/components/master/try-again";
 import { UploadDocument } from "@/components/master/upload-document";
-import { buttonClassName } from "@/components/ui/button";
+import { removeKeptPortfolio } from "@/app/(app)/master/upload-actions";
+import { Button, buttonClassName } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { databaseSetupMessage } from "@/lib/database-setup";
 import type {
   EducationItem,
@@ -45,6 +47,8 @@ export function MasterResume({
   gaps,
   gapsSetup,
   standout,
+  keptPortfolios,
+  keptNotice,
 }: {
   contact: MasterContact;
   resumes: ResumeSummary[];
@@ -60,6 +64,8 @@ export function MasterResume({
   gaps: GapItem[];
   gapsSetup: string | null;
   standout: StandoutSuggestion[];
+  keptPortfolios: { id: string; fileName: string }[];
+  keptNotice: string | null;
 }) {
   const repeats = repeatMap(jobs, education);
   const bulletCount =
@@ -72,7 +78,7 @@ export function MasterResume({
       <ResumeBar resume={resume} resumes={resumes} jobCount={jobs.length} bulletCount={bulletCount} />
       {jobs.length === 0 ? <TargetBox resumeId={resume.id} /> : <TargetLine resumeId={resume.id} target={target} />}
       <p className="max-w-3xl text-sm text-ink">{jobs.length === 0 ? emptyIntro : filledIntro}</p>
-      <UploadSection resumeId={resume.id} />
+      <UploadSection resumeId={resume.id} keptPortfolios={keptPortfolios} keptNotice={keptNotice} />
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Jobs</h2>
         <JobList
@@ -119,7 +125,7 @@ export function MasterJobsError({
       <ContactCard contact={contact} />
       <ResumeBar resume={resume} resumes={resumes} jobCount={0} bulletCount={0} />
       <p className="max-w-3xl text-sm text-ink">{filledIntro}</p>
-      <UploadSection resumeId={resume.id} />
+      <UploadSection resumeId={resume.id} keptPortfolios={keptPortfolios} keptNotice={keptNotice} />
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Jobs</h2>
         <div className="rounded-xl border border-dashed border-line px-4 py-6">
@@ -274,15 +280,76 @@ function TargetLine({ resumeId, target }: { resumeId: string; target: { name: st
   );
 }
 
-function UploadSection({ resumeId }: { resumeId: string }) {
+function UploadSection({
+  resumeId,
+  keptPortfolios,
+  keptNotice,
+}: {
+  resumeId: string;
+  keptPortfolios: { id: string; fileName: string }[];
+  keptNotice: string | null;
+}) {
   return (
     <section className="rounded-xl border border-line bg-surface p-6 shadow-sm">
       <h2 className="text-lg font-semibold">Upload document</h2>
-      <p className="mt-1 text-sm text-muted">Resumes, portfolios, and case studies.</p>
+      <p className="mt-1 text-sm text-muted">
+        A resume is read into the master resume. A portfolio or case study is kept for fit checks and is not added to the master resume.
+      </p>
+      {keptNotice ? (
+        <p role="status" className="mt-3 text-sm">
+          Kept {keptNotice}. It is not part of the master resume.
+        </p>
+      ) : null}
       <div className="mt-4">
         <UploadDocument resumeId={resumeId} />
       </div>
+      {keptPortfolios.length > 0 ? (
+        <div className="mt-4">
+          <h3 className="text-sm font-medium">Kept portfolios</h3>
+          <ul className="mt-2 flex flex-col gap-2 text-sm">
+            {keptPortfolios.map((item) => (
+              <KeptPortfolio key={item.id} resumeId={resumeId} item={item} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
+  );
+}
+
+function KeptPortfolio({
+  resumeId,
+  item,
+}: {
+  resumeId: string;
+  item: { id: string; fileName: string };
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <span>{item.fileName}</span>
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        Remove
+      </Button>
+      <Dialog open={open} title={`Remove ${item.fileName}?`} onClose={() => setOpen(false)}>
+        <form action={removeKeptPortfolio} className="flex flex-col gap-4">
+          <input type="hidden" name="masterId" value={resumeId} />
+          <input type="hidden" name="uploadId" value={item.id} />
+          <p className="text-sm">
+            This removes the stored portfolio. Bullets already added to the master resume stay.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" data-safe-choice onClick={() => setOpen(false)}>
+              Keep it
+            </Button>
+            <Button type="submit" variant="danger">
+              Remove
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </li>
   );
 }
 

@@ -13,6 +13,8 @@ export function ChooseStrengths({
   heading,
   summary,
   strengths,
+  droppedAccomplishments,
+  droppedVague = 0,
   missing,
   canRewrite,
 }: {
@@ -20,10 +22,13 @@ export function ChooseStrengths({
   heading: string;
   summary: string;
   strengths: TailoredStrength[];
+  droppedAccomplishments: number;
+  droppedVague?: number;
   missing: string[];
   canRewrite: boolean;
 }) {
-  const initial = strengths.filter((item) => item.chosen).slice(0, 3).map((item) => item.id);
+  const needed = Math.min(3, strengths.length);
+  const initial = strengths.filter((item) => item.chosen).slice(0, needed).map((item) => item.id);
   const [selected, setSelected] = useState(initial);
   const [state, action] = useActionState(rewriteSummary, null);
 
@@ -33,7 +38,7 @@ export function ChooseStrengths({
         return current.filter((item) => item !== id);
       }
 
-      if (current.length >= 3) {
+      if (current.length >= needed) {
         return current;
       }
 
@@ -50,7 +55,9 @@ export function ChooseStrengths({
       </p>
       <h1 className="text-3xl font-semibold tracking-tight">Choose your summary&apos;s strengths</h1>
       <p className="text-sm text-muted">
-        Pick 3. Each one is a pattern in your master resume that fits this role and sets you apart. The summary is rewritten around the ones you pick.
+        {needed === 0
+          ? "A strength is a pattern across more than one bullet. A single accomplishment is not a strength."
+          : `Pick ${needed}. Each one is a pattern across more than one bullet, not a single accomplishment.`}
       </p>
       <section className="rounded-xl border border-line bg-surface p-4 text-sm">
         <p className="text-muted">Current summary</p>
@@ -58,7 +65,7 @@ export function ChooseStrengths({
       </section>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-base font-semibold">Strengths that fit this role</h2>
-        <p className="text-sm text-muted">{selected.length} of 3 chosen</p>
+        <p className="text-sm text-muted">{selected.length} of {needed} chosen</p>
       </div>
       <ul className="flex flex-col gap-3">
         {strengths.map((item) => {
@@ -70,13 +77,13 @@ export function ChooseStrengths({
                   type="checkbox"
                   className="mt-1 h-4 w-4"
                   checked={checked}
-                  disabled={!canRewrite || (!checked && selected.length >= 3)}
+                  disabled={!canRewrite || needed === 0 || (!checked && selected.length >= needed)}
                   onChange={() => toggle(item.id)}
                 />
                 <span>
                   <span className="font-medium">{item.name}</span>
                   <span className="ml-2 rounded-full bg-page px-2 py-0.5 text-xs text-muted">
-                    {item.kind === "pattern" ? "Pattern" : "Single strong bullet"}
+                    Pattern
                   </span>
                   {item.fit ? <span className="mt-1 block text-muted">Fits the role: {item.fit}</span> : null}
                   {item.shownIn ? <span className="mt-1 block text-muted">Shown in: {item.shownIn}</span> : null}
@@ -86,6 +93,20 @@ export function ChooseStrengths({
           );
         })}
       </ul>
+      {droppedAccomplishments > 0 ? (
+        <p className="text-sm text-muted">
+          {droppedAccomplishments === 1
+            ? "1 item was left off because it is one accomplishment, not a pattern."
+            : `${droppedAccomplishments} items were left off because each is one accomplishment, not a pattern.`}
+        </p>
+      ) : null}
+      {droppedVague > 0 ? (
+        <p className="text-sm text-muted">
+          {droppedVague === 1
+            ? "1 item was left off because it is a general word, not a pattern."
+            : `${droppedVague} items were left off because each is a general word, not a pattern.`}
+        </p>
+      ) : null}
       {missing.length > 0 ? (
         <section className="rounded-xl border border-dashed border-line p-4 text-sm">
           <h2 className="font-medium">Missing a strength this role wants?</h2>
@@ -109,7 +130,7 @@ export function ChooseStrengths({
         {selected.map((id) => (
           <input key={id} type="hidden" name="strength" value={id} />
         ))}
-        <RewriteButton disabled={!canRewrite || selected.length !== 3} />
+        <RewriteButton disabled={!canRewrite || needed === 0 || selected.length !== needed} />
         <Link href={`/resumes/${resumeId}`} className={buttonClassName("secondary")}>
           Cancel
         </Link>

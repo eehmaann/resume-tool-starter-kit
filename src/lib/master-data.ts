@@ -41,6 +41,7 @@ export type ReadyMaster = {
   gaps: GapItem[];
   gapsSetup: string | null;
   standout: StandoutSuggestion[];
+  keptPortfolios: { id: string; fileName: string }[];
 };
 
 export type MasterLoad =
@@ -145,7 +146,7 @@ export async function loadMaster(requestedId: string | null, requestedJobId: str
     redirect("/master");
   }
 
-  const [jobsResult, educationResult, skillsResult, inferredResult] = await Promise.all([
+  const [jobsResult, educationResult, skillsResult, inferredResult, portfolioResult] = await Promise.all([
     supabase
       .from("jobs")
       .select(
@@ -172,6 +173,13 @@ export async function loadMaster(requestedId: string | null, requestedJobId: str
       .eq("master_id", resume.id)
       .eq("user_id", user.id)
       .order("position"),
+    supabase
+      .from("uploads")
+      .select("id, file_name")
+      .eq("master_id", resume.id)
+      .eq("user_id", user.id)
+      .eq("kind", "artifact")
+      .order("created_at"),
   ]);
 
   if (jobsResult.error || educationResult.error || skillsResult.error) {
@@ -307,6 +315,9 @@ export async function loadMaster(requestedId: string | null, requestedJobId: str
     target: gapLoad.targetName ? { name: gapLoad.targetName, level: gapLoad.targetLevel ?? "" } : null,
     gaps: gapLoad.gaps,
     gapsSetup: gapLoad.setup ? jobProfilesSetupMessage : null,
+    keptPortfolios: portfolioResult.error
+      ? []
+      : (portfolioResult.data ?? []).map((item) => ({ id: item.id, fileName: item.file_name })),
     standout: (await loadStandout(user.id, resume.id, jobs)).suggestions,
   };
 }

@@ -250,6 +250,10 @@ export function roleMeta(job: UploadJob) {
   return `${head} · ${review} to review`;
 }
 
+export function keptArtifact(sourceName: string, sourceText: string): UploadDraft {
+  return draftForDocumentKind(draftFromBlocks([], sourceName, sourceText), "artifact");
+}
+
 export function draftForDocumentKind(draft: UploadDraft, kind: UploadDraft["kind"]): UploadDraft {
   if (kind === "resume") {
     return { ...draft, kind: "resume" };
@@ -263,6 +267,8 @@ export function draftForDocumentKind(draft: UploadDraft, kind: UploadDraft["kind
     education: [],
     honors: [],
     skills: [],
+    inferred: [],
+    inferenceNote: null,
   };
 }
 
@@ -685,11 +691,30 @@ function readSkills(lines: string[], jobs: UploadJob[], id: (prefix: string) => 
     .flatMap((job) => [job.companyContext, ...job.bullets.map((bullet) => bullet.text)])
     .join("\n");
 
-  return names.map((name) => ({
+  return uniqueNames(names).map((name) => ({
     id: id("skill"),
     name,
     shownInBullet: phraseIn(corpus, name),
   }));
+}
+
+export function uniqueNames(names: string[]) {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+
+  for (const name of names) {
+    const trimmed = name.trim();
+    const key = trimmed.toLowerCase();
+
+    if (!trimmed || seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+    unique.push(trimmed);
+  }
+
+  return unique;
 }
 
 function phraseIn(haystack: string, phrase: string) {

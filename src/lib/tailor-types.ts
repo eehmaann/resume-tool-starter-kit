@@ -10,7 +10,7 @@ export type TailoredBullet = {
   pinned: boolean;
   isHonor: boolean;
   accomplishmentTypes: string[];
-  change: "kept" | "reordered" | "trimmed" | "combined" | "term";
+  change: "kept" | "reordered" | "trimmed" | "combined" | "term" | "synonym";
 };
 
 export type TailoredJob = {
@@ -68,7 +68,7 @@ export type RunRound = {
 
 export type RunScores = {
   rounds?: RunRound[];
-  areas?: Record<string, number>;
+  areas?: Record<string, number | { score: number; fix?: string }>;
 };
 
 export const tailorStageOrder = ["picking", "adapting", "summary", "claims", "reviewing", "ats"] as const;

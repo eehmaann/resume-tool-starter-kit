@@ -38,7 +38,7 @@ export function UploadDocument({ resumeId }: { resumeId: string }) {
               checked={documentKind === "artifact"}
               onChange={() => setDocumentKind("artifact")}
             />
-            Portfolio, case study, or project write-up
+            Portfolio, case study, or project write-up. Kept on file. Not added to the master resume.
           </label>
         </div>
       </fieldset>
@@ -47,19 +47,21 @@ export function UploadDocument({ resumeId }: { resumeId: string }) {
           <input type="hidden" name="masterId" value={resumeId} />
           <input type="hidden" name="checkAfter" value={checkAfter ? "yes" : ""} />
           <input type="hidden" name="documentKind" value={documentKind} />
-          <FileButton ready={documentKind !== ""} />
+          <FileButton ready={documentKind !== ""} portfolio={documentKind === "artifact"} />
         </form>
         <CheckResumeButton resumeId={resumeId} />
       </div>
-      <label className="mt-1 flex min-h-11 items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4"
-          checked={checkAfter}
-          onChange={(event) => setCheckAfter(event.target.checked)}
-        />
-        Check what I upload right after uploading
-      </label>
+      {documentKind === "resume" ? (
+        <label className="mt-1 flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={checkAfter}
+            onChange={(event) => setCheckAfter(event.target.checked)}
+          />
+          Check what I upload right after uploading
+        </label>
+      ) : null}
       {pasting ? (
         <form action={pasteAction} className="mt-3 flex max-w-xl flex-col gap-2">
           <input type="hidden" name="masterId" value={resumeId} />
@@ -75,7 +77,7 @@ export function UploadDocument({ resumeId }: { resumeId: string }) {
             className="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm"
           />
           <div className="flex flex-wrap gap-2">
-            <PasteButton />
+            <PasteButton portfolio={documentKind === "artifact"} />
             <button type="button" className={buttonClassName("secondary")} onClick={() => setPasting(false)}>
               Cancel
             </button>
@@ -100,13 +102,13 @@ export function UploadDocument({ resumeId }: { resumeId: string }) {
   );
 }
 
-function FileButton({ ready }: { ready: boolean }) {
+function FileButton({ ready, portfolio }: { ready: boolean; portfolio: boolean }) {
   const { pending } = useFormStatus();
   const disabled = pending || !ready;
 
   return (
     <label className={`${buttonClassName()} ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>
-      {pending ? "Reading…" : "Upload document"}
+      {pending ? (portfolio ? "Saving…" : "Reading…") : "Upload document"}
       <input
         type="file"
         name="file"
@@ -123,12 +125,12 @@ function FileButton({ ready }: { ready: boolean }) {
   );
 }
 
-function PasteButton() {
+function PasteButton({ portfolio }: { portfolio: boolean }) {
   const { pending } = useFormStatus();
 
   return (
     <button type="submit" className={buttonClassName()} disabled={pending}>
-      {pending ? "Reading…" : "Review pasted text"}
+      {pending ? "Saving…" : portfolio ? "Keep portfolio" : "Review pasted text"}
     </button>
   );
 }

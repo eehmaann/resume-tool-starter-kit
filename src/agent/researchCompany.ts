@@ -52,7 +52,7 @@ export async function researchCompany(userId: string, company: string, clues: st
         .replace("{clues}", clues.slice(0, 2_000) || "None")
         .replace("{sources}", sources.slice(0, 12_000)),
       maxRetries: 1,
-      abortSignal: AbortSignal.timeout(25_000),
+      abortSignal: AbortSignal.timeout(60_000),
     });
     const parsed = companyResearchSchema.parse(result.output);
     const companies = parsed.companies

@@ -15,7 +15,7 @@ export async function analyzePosting(userId: string, text: string) {
     output: Output.object({ schema: analyzedPostingSchema }),
     prompt: analyzePostingPrompt.replace("{text}", (posting.analysis || text).slice(0, 24_000)),
     maxRetries: 1,
-    abortSignal: AbortSignal.timeout(25_000),
+    abortSignal: AbortSignal.timeout(90_000),
   });
   const parsed = analyzedPostingSchema.parse(result.output);
 

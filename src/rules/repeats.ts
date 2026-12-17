@@ -44,22 +44,10 @@ export function findRepeatPairs(
         continue;
       }
 
-      const leftWords = tokens(first.text);
-      const rightWords = tokens(second.text);
+      const score = wordingRepeats(first.text, second.text);
 
-      if (leftWords.length < 4 || rightWords.length < 4) {
-        continue;
-      }
-
-      const leftGrams = new Set(grams(leftWords));
-      const sharedGram = grams(rightWords).some((phrase) => leftGrams.has(phrase));
-      const leftSet = new Set(leftWords);
-      const shared = new Set(rightWords.filter((word) => leftSet.has(word)));
-      const union = new Set([...leftWords, ...rightWords]).size;
-      const jaccard = union === 0 ? 0 : shared.size / union;
-
-      if (sharedGram || (jaccard >= 0.5 && shared.size >= 4)) {
-        scored.push({ left, right, score: sharedGram ? 2 : jaccard });
+      if (score > 0) {
+        scored.push({ left, right, score });
       }
     }
   }
@@ -88,6 +76,32 @@ export function findRepeatPairs(
   }
 
   return pairs;
+}
+
+export function wordingRepeats(left: string, right: string) {
+  const leftWords = tokens(left);
+  const rightWords = tokens(right);
+
+  if (leftWords.length < 4 || rightWords.length < 4) {
+    return 0;
+  }
+
+  const leftGrams = new Set(grams(leftWords));
+  const sharedGram = grams(rightWords).some((phrase) => leftGrams.has(phrase));
+  const leftSet = new Set(leftWords);
+  const shared = rightWords.filter((word) => leftSet.has(word));
+  const union = new Set([...leftWords, ...rightWords]).size;
+  const jaccard = union === 0 ? 0 : shared.length / union;
+
+  if (sharedGram) {
+    return 2;
+  }
+
+  if (jaccard >= 0.5 && shared.length >= 4) {
+    return jaccard;
+  }
+
+  return 0;
 }
 
 export function jobMatchKey(company: string, title: string) {

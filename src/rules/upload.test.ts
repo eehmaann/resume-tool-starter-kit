@@ -8,6 +8,7 @@ import {
   cleanPlainText,
   confirmCount,
   draftForDocumentKind,
+  keptArtifact,
   draftFromBlocks,
   openConfirms,
   roleMeta,
@@ -29,15 +30,20 @@ describe("Jordan Alvarez sample resume", () => {
     expect(chosen.jobs).toHaveLength(draft.jobs.length);
   });
 
-  it("sends a portfolio, case study, or project write-up to Inferred", () => {
+  it("keeps a portfolio without jobs, skills, or inferred items", () => {
     const chosen = draftForDocumentKind(draft, "artifact");
+    const kept = keptArtifact("case-study.pdf", "Onboarded 130+ tools for the security team.");
 
     expect(chosen.kind).toBe("artifact");
     expect(chosen.jobs).toEqual([]);
     expect(chosen.education).toEqual([]);
     expect(chosen.skills).toEqual([]);
     expect(chosen.honors).toEqual([]);
+    expect(chosen.inferred).toEqual([]);
     expect(chosen.summarySkipped).toBe(false);
+    expect(kept.kind).toBe("artifact");
+    expect(kept.inferred).toEqual([]);
+    expect(kept.sourceText).toBe("Onboarded 130+ tools for the security team.");
   });
 
   it("keeps every bullet word for word", () => {

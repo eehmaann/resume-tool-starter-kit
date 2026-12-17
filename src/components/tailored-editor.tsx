@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { saveTailoredEdits } from "@/app/(app)/resumes/edit-actions";
+import { recheckScore, useScoreNotes } from "@/app/(app)/resumes/tailor-actions";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { StatusSelect } from "@/components/ui/status-select";
@@ -42,6 +44,9 @@ export function TailoredEditor({
   skills,
   education,
   score,
+  scoreUsed = false,
+  reading,
+  reviewNotes,
   atsPct,
   niceFound,
   provider,
@@ -61,6 +66,9 @@ export function TailoredEditor({
   skills: { category: string; names: string[] }[];
   education: { id: string; school: string; detail: string }[];
   score: number | null;
+  scoreUsed?: boolean;
+  reading: { id: string; label: string; asks: string; points: number; passed: boolean; fix: string }[];
+  reviewNotes: { round: number; note: string }[];
   atsPct: number | null;
   niceFound: number;
   provider: string;
@@ -82,7 +90,11 @@ export function TailoredEditor({
   const [draft, setDraft] = useState<Draft>(saved);
   const [confirming, setConfirming] = useState(false);
   const [originals, setOriginals] = useState<Record<string, boolean>>({});
+  const [showWhy, setShowWhy] = useState(false);
+  const [showRemains, setShowRemains] = useState(false);
   const [state, action, pending] = useActionState(saveTailoredEdits, null);
+  const [scoreState, recheck] = useActionState(recheckScore, null);
+  const [noteState, useNotes] = useActionState(useScoreNotes, null);
   const current = editing ? draft : saved;
   const changedBullets = jobs.flatMap((section) =>
     section.jobs.flatMap((job) =>
@@ -157,6 +169,14 @@ export function TailoredEditor({
         <Link href={`/resumes/${resumeId}/strengths`} className={buttonClassName("secondary")}>
           Choose strengths
         </Link>
+        <button
+          type="button"
+          aria-pressed={showWhy}
+          className={buttonClassName("secondary")}
+          onClick={() => setShowWhy((open) => !open)}
+        >
+          {showWhy ? "Hide why" : "Show why"}
+        </button>
       </div>
       {state?.error ? <p className="text-sm text-danger">{state.error}</p> : null}
       {state?.notes && state.notes.length > 0 && !editing ? (
@@ -238,7 +258,7 @@ export function TailoredEditor({
                           ) : (
                             <p>{text}</p>
                           )}
-                          {bullet.reason ? <p className="text-muted">Why this bullet: {bullet.reason}</p> : null}
+                          {showWhy && bullet.reason ? <p className="text-muted">Why this bullet: {bullet.reason}</p> : null}
                         </li>
                       );
                     })}
@@ -286,26 +306,99 @@ export function TailoredEditor({
           <section className="rounded-xl border border-line bg-surface p-4 shadow-sm">
             <h2 className="text-sm font-semibold">Final score</h2>
             <p className="mt-2 text-4xl font-semibold">{score === null ? "—" : score}<span className="text-lg font-normal text-muted"> / 100</span></p>
-            <p className="mt-2 text-sm text-muted">
-              {atsPct === null ? "ATS match is not ready yet." : `ATS match ${atsPct}% of must-haves · target 80% · ${niceFound} nice-to-haves.`}
+            <p className="mt-2 text-sm text-muted">How the resume reads to a person. Five areas, each worth up to 20. 16 or higher passes.</p>
+            <form action={recheck} className="mt-3">
+              <input type="hidden" name="resumeId" value={resumeId} />
+              <RecheckButton />
+            </form>
+            {scoreState?.error ? <p className="mt-2 text-sm text-danger">{scoreState.error}</p> : null}
+            {scoreUsed ? (
+              <p className="mt-2 text-sm text-muted">This tailored resume was updated from those notes. Recheck the score when you want a new number.</p>
+            ) : null}
+            {noteState?.error ? <p className="mt-2 text-sm text-danger">{noteState.error}</p> : null}
+            {reading.filter((area) => !area.passed && area.fix.trim()).length > 1 ? (
+              <form action={useNotes} className="mt-3">
+                <input type="hidden" name="resumeId" value={resumeId} />
+                <input type="hidden" name="area" value="all" />
+                <DetailField />
+                <ScoreNoteButton label="Use these changes" pendingLabel="Using these changes…" />
+              </form>
+            ) : null}
+            {reading.length > 0 ? (
+              <ul className="mt-3 flex flex-col gap-3 text-sm">
+                {reading.map((area) => (
+                  <li key={area.id}>
+                    <p className="flex items-baseline justify-between gap-3">
+                      <span className="font-medium">{area.label}</span>
+                      <span>{area.points} / 20</span>
+                    </p>
+                    <p className="text-muted">{area.asks}</p>
+                    {area.fix ? <p className="mt-1">{area.fix}</p> : null}
+                    {!area.passed && area.fix.trim() ? (
+                      <form action={useNotes} className="mt-2">
+                        <input type="hidden" name="resumeId" value={resumeId} />
+                        <input type="hidden" name="area" value={area.id} />
+                        <DetailField />
+                        <ScoreNoteButton label="Use this" pendingLabel="Using this…" />
+                      </form>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : reviewNotes.length > 0 ? (
+              <div className="mt-3">
+                <ul className="flex flex-col gap-2 text-sm">
+                  {reviewNotes.map((item) => (
+                    <li key={item.round}>
+                      <span className="font-medium">Round {item.round}.</span> {item.note}
+                    </li>
+                  ))}
+                </ul>
+                <form action={useNotes} className="mt-3">
+                  <input type="hidden" name="resumeId" value={resumeId} />
+                  <input type="hidden" name="area" value="notes" />
+                  <DetailField />
+                  <ScoreNoteButton label="Use these changes" pendingLabel="Using these changes…" />
+                </form>
+              </div>
+            ) : null}
+            <p className="mt-3 text-sm text-muted">
+              {atsPct === null
+                ? "ATS match is not ready yet."
+                : `ATS match ${atsPct}% of must-haves · target 80% · ${niceFound} nice-to-haves. This counts skill names. It is separate from the score above.`}
             </p>
             {provider ? <p className="mt-2 text-xs text-muted">{provider} · {model}</p> : null}
           </section>
           <section className="rounded-xl border border-line bg-surface p-4 shadow-sm">
-            <h2 className="text-sm font-semibold">What remains</h2>
-            {remaining.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing is flagged right now.</p> : (
-              <ul className="mt-2 flex flex-col gap-2 text-sm">
-                {remaining.map((item) => (
-                  <li key={`${item.fix}-${item.message}`}>
-                    {item.message}
-                    {item.fix ? <span className="text-muted"> {item.fix}</span> : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="mt-3 text-sm">
-              <Link href="/master#add-a-job" className="text-link">Add experience</Link>
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">What remains</h2>
+              <button
+                type="button"
+                aria-pressed={showRemains}
+                aria-label={showRemains ? "Hide what remains" : "Show what remains"}
+                className={buttonClassName("secondary")}
+                onClick={() => setShowRemains((open) => !open)}
+              >
+                {showRemains ? "Hide" : "Show"}
+              </button>
+            </div>
+            {showRemains ? (
+              <>
+                {remaining.length === 0 ? <p className="mt-2 text-sm text-muted">Nothing is flagged right now.</p> : (
+                  <ul className="mt-2 flex flex-col gap-2 text-sm">
+                    {remaining.map((item) => (
+                      <li key={`${item.fix}-${item.message}`}>
+                        {item.message}
+                        {item.fix ? <span className="text-muted"> {item.fix}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-3 text-sm">
+                  <Link href="/master#add-a-job" className="text-link">Add experience</Link>
+                </p>
+              </>
+            ) : null}
           </section>
           <section className="rounded-xl border border-line bg-surface p-4 shadow-sm">
             <h2 className="text-sm font-semibold">Changes from your master</h2>
@@ -313,7 +406,7 @@ export function TailoredEditor({
             {changedBullets.length === 0 ? <p className="mt-2 text-sm text-muted">No bullets were changed from the master resume.</p> : null}
             {changedBullets.map((bullet) => (
               <div key={bullet.id} className="mt-3 border-t border-line pt-3 text-sm">
-                <p className="font-medium capitalize">{bullet.change === "term" ? "Skill term" : bullet.change}</p>
+                <p className="font-medium capitalize">{bullet.change === "term" ? "Skill term" : bullet.change === "synonym" ? "Synonym" : bullet.change}</p>
                 <p className="text-muted">{bullet.job}</p>
                 {originals[bullet.id] ? <p className="mt-1">{bullet.sourceText}</p> : <p className="mt-1">{current.bullets[bullet.id] ?? bullet.text}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -351,5 +444,36 @@ export function TailoredEditor({
         </div>
       </Dialog>
     </div>
+  );
+}
+
+function DetailField() {
+  return (
+    <textarea
+      name="detail"
+      rows={2}
+      placeholder="Add a detail for this resume, if you have it"
+      className="mb-2 w-full rounded-lg border border-line p-2 text-sm"
+    />
+  );
+}
+
+function ScoreNoteButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
+  const status = useFormStatus();
+
+  return (
+    <button type="submit" className={buttonClassName("secondary")} disabled={status.pending}>
+      {status.pending ? pendingLabel : label}
+    </button>
+  );
+}
+
+function RecheckButton() {
+  const status = useFormStatus();
+
+  return (
+    <button type="submit" className={buttonClassName("secondary")} disabled={status.pending}>
+      {status.pending ? "Rechecking the score…" : "Recheck score"}
+    </button>
   );
 }

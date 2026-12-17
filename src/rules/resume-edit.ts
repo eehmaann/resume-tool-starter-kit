@@ -27,9 +27,12 @@ export function editWarnings(input: {
     }
   }
 
+  const applied = new Set(["Opening verbs", "Repeated words"]);
+
   for (const issue of input.issues) {
+    const kept = issue.action === "fixed" && !applied.has(issue.check);
     notes.push({
-      message: issue.action === "fixed" ? `${issue.message} Your wording was kept.` : issue.message,
+      message: kept ? `${issue.message} Your wording was kept.` : issue.message,
       fix: issue.check,
     });
   }

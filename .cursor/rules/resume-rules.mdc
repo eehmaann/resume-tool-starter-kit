@@ -59,7 +59,7 @@ Ways in: upload a resume (PDF, Word, pasted text, LinkedIn export), upload other
 
 Upload: keep wording exactly; fix only file artifacts (broken wraps, hyphenation, bullet symbols). Each title at a company is its own job. Volunteering, projects and research are checked as work. Paragraphs split into bullets at sentences, confirmed by the person. Missing dates are flagged, never guessed. Scanned text is flagged where uncertain. Contact details are stored. The person reviews everything before it's saved.
 
-Artifacts: link each case study to its job. Skills are stated or inferred; inferred skills need visible evidence, tools only when named, no levels, and go to the Inferred section. Draft bullets use only details in the artifact, go to Inferred and through the bullet check.
+Artifacts: a portfolio or case study is kept with the master resume and is not added to it. During a fit check, a missing must-have can be matched to a passage in a kept portfolio. A draft bullet from that passage is added to the master resume only after the person edits it and chooses to add it. Skills inferred from a resume still need visible evidence, tools only when named, and no levels.
 
 Inferring skills (Inferred section):
 - Only from the person's own part. If an artifact shows AI help or teamwork, or the person says so, ask what they did: decided, directed, edited or made. Infer only from that part. Directing counts as its own skills (product direction, AI collaboration), never as the hands-on skill. Tool skills need the person to have used the tool.
@@ -150,7 +150,7 @@ Projects and volunteering: with a real external client → main experience in da
 Adapting bullets, allowed: move the most relevant part to the front; drop a second accomplishment that doesn't matter here; use the employer's skill term when it means the same thing (a general word becomes a specific tool only if recorded at that job); combine two bullets from the same job (facts exact, numbers never added or averaged, max 2 accomplishments).
 Not allowed: new facts or numbers, upgrades, 3+ word phrases from the posting (except skill names), banned terms. Re-run the bullet check. If a heavy rewrite is needed, pick a different bullet. Save adapted versions with the tailored resume.
 
-Skills section: always included, ~15–25 skills in 3–5 role-fitting categories (up to ~30 for technical roles); bundles count as one; drop the lowest-scoring first. Ordered by provability and relevance. Soft skills and spoken languages allowed. No proficiency levels. Basic tools only when relevant. Bundle related skills ("Prototyping (Penpot, Framer)"). Old or in-progress skills only if the person confirms.
+Skills section: always included, ~15–25 skills in 3–5 role-fitting categories (up to ~30 for technical roles); bundles count as one; drop the lowest-scoring first. Ordered by provability and relevance. Soft skills and spoken languages belong in this list, count for the ATS match from here, and do not need a bullet. No proficiency levels. Basic tools only when relevant. Bundle related skills ("Prototyping (Penpot, Framer)"). Old or in-progress skills only if the person confirms.
 
 Education: bullets only when school shows needed skills the experience doesn't; otherwise school, degree, field. No dates. Certifications at the bottom.
 
@@ -178,14 +178,14 @@ The person can edit the summary; re-check, but findings are warnings only.
 | Number style | "20%", "$950", "$80K", "$1.2M", digits, ~ for estimates | Fix automatically; show it |
 | Tense | Present for ongoing current work; past for results and past jobs | Fix as a light edit; show it |
 | Claims backed by dates | Summary years and level can't exceed what dates and bullets show | Flag |
-| Must-haves visible | Every covered must-have appears in summary, a bullet or skills | Flag "Listed, but not shown in a bullet" |
+| Must-haves visible | Every covered must-have appears in summary, a bullet or skills. A soft skill or spoken language may appear only in skills | Flag any other must-have shown only in skills: "Listed, but not shown in a bullet" |
 | Likely problem early | One of the most recent job's top 2 bullets matches the #1 problem or top theme | Suggest a reorder (pinned stay) |
 | Keyword balance | Each top must-have skill 1–3 times | Flag 4+ as stuffing |
 | Variety | No accomplishment type in more than half the bullets | Suggest a close-scoring bullet of another type |
 
 ## ATS match (code)
 
-Target 80% of must-have skills, shown as an estimate. Search the posting's exact skill names in summary, bullets, skills, education. Show ATS % for must-haves plus nice-to-haves found, separate from the score out of 100. Use the posting's term where it means the same thing. Spell out acronyms once: "Search engine optimization (SEO)". Skills not in the master resume are never added: list them as gaps with an offer to brainstorm.
+Target 80% of must-have skills, shown as an estimate. Search the posting's exact skill names in summary, bullets, skills, education. Show ATS % for must-haves plus nice-to-haves found, separate from the score out of 100. Use the posting's term where it means the same thing. Soft skills and spoken languages match from the skills list and do not need a bullet. Spell out acronyms once: "Search engine optimization (SEO)". Skills not in the master resume are never added: list them as gaps with an offer to brainstorm. Keep a review round going while the match is under 80% and a must-have from the master resume can still be named.
 
 ## Evaluate and iterate
 

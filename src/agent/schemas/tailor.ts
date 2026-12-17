@@ -46,7 +46,7 @@ export const adaptSchema = z.object({
       z.object({
         bulletId: z.string(),
         text: z.string(),
-        change: z.enum(["kept", "reordered", "trimmed", "combined", "term"]),
+        change: z.string(),
       }),
     )
     .max(40),

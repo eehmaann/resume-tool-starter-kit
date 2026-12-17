@@ -1,3 +1,4 @@
+import { startsWithResultVerb } from "@/rules/accomplishment-count";
 import { stripUngivenNumbers } from "@/rules/draft-numbers";
 import { contentWords, looselyCovers } from "@/rules/fit-check";
 import type { ProfileSkill, ProfileTheme, LikelyProblem } from "@/rules/job-profile";
@@ -281,24 +282,93 @@ export function reviewDecision(input: {
   areas: number[];
   previousTotal: number | null;
   total: number;
+  atsPercent?: number;
+  reachable?: boolean;
 }) {
-  if (input.areas.length > 0 && input.areas.every((score) => score >= 4)) {
-    return "stop" as const;
-  }
-
   if (input.round >= 3) {
     return "stop" as const;
   }
 
-  if (input.previousTotal !== null && input.total <= input.previousTotal) {
-    return "stop" as const;
+  const passed = input.areas.length > 0 && input.areas.every((score) => score >= 4);
+  const stalled = input.previousTotal !== null && input.total <= input.previousTotal;
+
+  if (!passed && !stalled) {
+    return "revise" as const;
   }
 
-  return "revise" as const;
+  if ((input.atsPercent ?? 100) < 80 && input.reachable) {
+    return "revise" as const;
+  }
+
+  return "stop" as const;
 }
 
 export function scoreOutOf100(areas: number[]) {
   return areas.reduce((sum, score) => sum + score, 0) * 4;
+}
+
+const readingAreaCopy = [
+  ["fit", "Fit", "Must-haves and top themes, especially early."],
+  ["strength", "Strength", "Bullets show results, with numbers where it makes sense."],
+  ["differentiation", "Differentiation", "The three strengths set this person apart."],
+  ["clarity", "Clarity", "Bullets follow the rules, and the resume is consistent."],
+  ["skim", "Skim test", "Seven seconds on the top third shows the fit."],
+] as const;
+
+export type ReadingArea = {
+  id: (typeof readingAreaCopy)[number][0];
+  label: string;
+  asks: string;
+  points: number;
+  passed: boolean;
+  fix: string;
+};
+
+function readAreaScore(value: unknown) {
+  if (typeof value === "number" && value >= 1 && value <= 5) {
+    return { score: value, fix: "" };
+  }
+
+  if (!value || typeof value !== "object" || !("score" in value)) {
+    return null;
+  }
+
+  const score = value.score;
+  const fix = "fix" in value ? value.fix : "";
+
+  if (typeof score !== "number" || score < 1 || score > 5) {
+    return null;
+  }
+
+  return { score, fix: typeof fix === "string" ? fix.trim() : "" };
+}
+
+export function readingAreas(areas: unknown): ReadingArea[] {
+  if (!areas || typeof areas !== "object") {
+    return [];
+  }
+
+  const record = areas as Record<string, unknown>;
+  const rows = readingAreaCopy.flatMap(([id, label, asks]) => {
+    const read = readAreaScore(record[id]);
+
+    if (!read) {
+      return [];
+    }
+
+    return [
+      {
+        id,
+        label,
+        asks,
+        points: scoreOutOf100([read.score]),
+        passed: read.score >= 4,
+        fix: read.score >= 4 ? "" : read.fix,
+      },
+    ];
+  });
+
+  return rows.length === readingAreaCopy.length ? rows : [];
 }
 
 export function skillNames(skill: ProfileSkill) {
@@ -370,6 +440,249 @@ export type ProposedStrength = {
   skills: string[];
 };
 
+export function isPatternStrength(item: { evidence?: { bulletId?: string }[] | null }) {
+  const ids = (item.evidence ?? []).map((piece) => piece.bulletId).filter((id): id is string => Boolean(id));
+  return new Set(ids).size >= 2;
+}
+
+const BROAD_WORDS = new Set([
+  "able",
+  "about",
+  "across",
+  "after",
+  "also",
+  "been",
+  "before",
+  "build",
+  "built",
+  "client",
+  "clients",
+  "create",
+  "created",
+  "customer",
+  "customers",
+  "data",
+  "design",
+  "designer",
+  "designers",
+  "designed",
+  "designing",
+  "each",
+  "experience",
+  "experiences",
+  "feature",
+  "features",
+  "from",
+  "have",
+  "helped",
+  "into",
+  "just",
+  "launched",
+  "made",
+  "make",
+  "more",
+  "most",
+  "only",
+  "other",
+  "over",
+  "people",
+  "process",
+  "processes",
+  "product",
+  "products",
+  "project",
+  "projects",
+  "role",
+  "roles",
+  "shipped",
+  "solution",
+  "solutions",
+  "some",
+  "stakeholder",
+  "stakeholders",
+  "such",
+  "team",
+  "teams",
+  "than",
+  "that",
+  "them",
+  "then",
+  "they",
+  "this",
+  "through",
+  "time",
+  "tool",
+  "tools",
+  "under",
+  "used",
+  "user",
+  "users",
+  "using",
+  "with",
+  "work",
+  "worked",
+  "working",
+  "year",
+  "years",
+]);
+
+const VAGUE_WORDS = new Set([
+  "ability",
+  "abilities",
+  "alignment",
+  "collaboration",
+  "communication",
+  "craft",
+  "excellence",
+  "expertise",
+  "fluency",
+  "growth",
+  "impact",
+  "influence",
+  "innovation",
+  "leadership",
+  "mindset",
+  "ownership",
+  "quality",
+  "skill",
+  "skills",
+  "strategy",
+  "thinking",
+]);
+
+export function isVaguePatternName(name: string) {
+  const words = contentWords(name).filter((word) => !BROAD_WORDS.has(word));
+  return words.length === 0 || words.every((word) => VAGUE_WORDS.has(word));
+}
+
+function phraseInQuote(seed: string, shared: string[], quotes: string[]) {
+  const words = [...new Set([seed, ...shared])].filter((word) => !VAGUE_WORDS.has(word) && !BROAD_WORDS.has(word));
+
+  if (words.length === 0) {
+    return "";
+  }
+
+  const chosen = words.slice(0, 3);
+  let best = "";
+  let bestHits = -1;
+
+  for (const quote of quotes) {
+    const hay = quote.toLowerCase();
+    const hits = chosen.filter((word) => hay.includes(word)).length;
+
+    if (hits > bestHits) {
+      best = hay;
+      bestHits = hits;
+    }
+  }
+
+  const ordered = [...chosen].sort((left, right) => {
+    const leftAt = best.indexOf(left);
+    const rightAt = best.indexOf(right);
+
+    if (leftAt === -1) return 1;
+    if (rightAt === -1) return -1;
+    return leftAt - rightAt;
+  });
+  const name = ordered.slice(0, 2).join(" ");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+export function careerPatterns(bullets: { id: string; text: string; company: string }[]) {
+  const rows = bullets
+    .map((bullet) => ({
+      ...bullet,
+      words: contentWords(bullet.text).filter((word) => !BROAD_WORDS.has(word)),
+    }))
+    .filter((bullet) => bullet.words.length > 0);
+  const byWord = new Map<string, typeof rows>();
+
+  for (const row of rows) {
+    for (const word of row.words) {
+      const list = byWord.get(word) ?? [];
+
+      if (!list.some((item) => item.id === row.id)) {
+        list.push(row);
+      }
+
+      byWord.set(word, list);
+    }
+  }
+
+  const themes = [...byWord.entries()]
+    .map(([word, list]) => ({
+      word,
+      list,
+      companies: new Set(list.map((item) => item.company.trim().toLowerCase()).filter(Boolean)).size,
+    }))
+    .filter((theme) => theme.list.length >= 2)
+    .sort((left, right) => right.companies - left.companies || right.list.length - left.list.length || right.word.length - left.word.length);
+  const picked: ProposedStrength[] = [];
+  const used = new Set<string>();
+
+  for (const theme of themes) {
+    if (picked.length >= 6) {
+      break;
+    }
+
+    const fresh = theme.list.filter((item) => !used.has(item.id));
+
+    if (fresh.length === 0) {
+      continue;
+    }
+
+    const companies = [...new Set(theme.list.map((item) => item.company.trim()).filter(Boolean))];
+    const words = new Map<string, number>();
+
+    for (const item of theme.list) {
+      for (const word of item.words) {
+        words.set(word, (words.get(word) ?? 0) + 1);
+      }
+    }
+
+    const shared = [...words.entries()]
+      .filter(([, count]) => count >= 2)
+      .sort((left, right) => right[1] - left[1] || right[0].length - left[0].length)
+      .map(([word]) => word);
+    const name = phraseInQuote(theme.word, shared, theme.list.map((item) => item.text));
+
+    if (!name || isVaguePatternName(name)) {
+      continue;
+    }
+
+    picked.push({
+      name,
+      kind: "pattern",
+      fit: "This shows up in more than one place in the work.",
+      shownIn: companies.slice(0, 3).join(", "),
+      evidence: theme.list.slice(0, 4).map((item) => ({ bulletId: item.id, quote: item.text })),
+      skills: [],
+    });
+
+    for (const item of theme.list) {
+      used.add(item.id);
+    }
+  }
+
+  return picked;
+}
+
+export function resumePatterns(jobs: { company: string; bullets: { id: string; text: string; sourceText?: string }[] }[]) {
+  const bullets = jobs.flatMap((job) =>
+    job.bullets.map((bullet) => ({
+      id: bullet.id,
+      text: bullet.sourceText?.trim() || bullet.text,
+      company: job.company,
+    })),
+  );
+
+  return careerPatterns(bullets).map((item, index) => ({
+    ...item,
+    id: `career-${item.evidence.map((piece) => piece.bulletId).sort().join("-")}`,
+    chosen: index < 3,
+  }));
+}
+
 export function keepStrengths(proposed: ProposedStrength[], bullets: { id: string; text: string }[]) {
   const byId = new Map(bullets.map((bullet) => [bullet.id, bullet.text]));
 
@@ -383,14 +696,11 @@ export function keepStrengths(proposed: ProposedStrength[], bullets: { id: strin
         return Boolean(text && quote && text.toLowerCase().includes(quote.toLowerCase()));
       }),
     }))
-    .filter((item) => item.name && item.evidence.length > 0);
+    .filter((item) => item.name && isPatternStrength(item));
 }
 
 export function chooseThree(strengths: ProposedStrength[]) {
-  const ordered = [
-    ...strengths.filter((item) => item.kind === "pattern"),
-    ...strengths.filter((item) => item.kind === "bullet"),
-  ];
+  const ordered = strengths.filter((item) => isPatternStrength(item));
   const picked: ProposedStrength[] = [];
 
   for (const item of ordered) {
@@ -405,16 +715,6 @@ export function chooseThree(strengths: ProposedStrength[]) {
     });
 
     if (!overlap) {
-      picked.push(item);
-    }
-  }
-
-  for (const item of ordered) {
-    if (picked.length === 3) {
-      break;
-    }
-
-    if (!picked.includes(item)) {
       picked.push(item);
     }
   }
@@ -500,10 +800,221 @@ export type SummaryExtra = {
 };
 
 export function summarySentences(summary: string) {
-  return summary
-    .split(/(?<=[.!?])\s+/)
-    .map((sentence) => sentence.trim())
+  const parts = summary.split(/(?<=[.!?])\s+/);
+  const sentences: string[] = [];
+
+  for (const part of parts) {
+    const trimmed = part.trim();
+
+    if (!trimmed) {
+      continue;
+    }
+
+    const previous = sentences[sentences.length - 1];
+
+    // "1." and "U.S." are not sentence breaks.
+    if (previous && /(?:^|[\s.])(?:[A-Za-z]|[0-9]{1,2})\.$/.test(previous)) {
+      sentences[sentences.length - 1] = `${previous} ${trimmed}`;
+      continue;
+    }
+
+    sentences.push(trimmed);
+  }
+
+  return sentences;
+}
+
+const LEADING_STOP = new Set(["a", "an", "the", "and", "or", "of", "for", "to", "with", "in", "on", "by"]);
+
+export function strengthLabel(name: string) {
+  const trimmed = name.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+
+  if (!/[.!?]/.test(trimmed) && words.length <= 8) {
+    return trimmed.replace(/[,:;]+$/g, "");
+  }
+
+  let clause = trimmed.split(/[.!?]/)[0]?.trim() ?? "";
+  const andParts = clause.split(/\s+and\s+/i);
+
+  if ((andParts[0]?.split(/\s+/).length ?? 0) >= 4) {
+    clause = andParts[0] ?? clause;
+  } else {
+    const lead = clause.split(/\s+(?:by|that|which|after|through|for)\b/i)[0];
+
+    if ((lead?.split(/\s+/).length ?? 0) >= 3) {
+      clause = lead ?? clause;
+    }
+  }
+
+  const kept = clause.trim().split(/\s+/).filter(Boolean).slice(0, 8);
+
+  while (kept.length > 2 && LEADING_STOP.has(kept[kept.length - 1]?.toLowerCase().replace(/[^a-z]/g, "") ?? "")) {
+    kept.pop();
+  }
+
+  return kept.join(" ").replace(/[,:;]+$/g, "");
+}
+
+const TASK_VERBS = new Set([
+  "design",
+  "build",
+  "ship",
+  "lead",
+  "prototype",
+  "prototyped",
+  "present",
+  "presented",
+  "scope",
+  "scoped",
+  "create",
+  "make",
+  "run",
+  "mentor",
+  "launch",
+  "own",
+  "redesign",
+  "redesigned",
+]);
+
+function startsWithTaskVerb(text: string) {
+  const word = text.trim().match(/[A-Za-z]+/)?.[0]?.toLowerCase() ?? "";
+
+  if (!word || word.endsWith("ing")) {
+    return false;
+  }
+
+  return startsWithResultVerb(text) || TASK_VERBS.has(word);
+}
+
+export function patternLabel(name: string) {
+  const trimmed = name.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean);
+
+  if (words.length === 0) {
+    return "";
+  }
+
+  if (!startsWithTaskVerb(trimmed) && !/[.!?]/.test(trimmed) && words.length <= 8) {
+    return trimmed.replace(/[,:;]+$/g, "");
+  }
+
+  let index = 0;
+
+  while (index < words.length) {
+    const word = words[index] ?? "";
+    const bare = word.toLowerCase().replace(/[^a-z]/g, "");
+
+    if (bare === "and" || startsWithTaskVerb(word)) {
+      index += 1;
+      continue;
+    }
+
+    break;
+  }
+
+  let rest = (words.slice(index).join(" ").split(/[.!?]/)[0] ?? "").trim();
+  const beforeAnd = rest.split(/\s+and\s+/i)[0] ?? rest;
+
+  if ((beforeAnd.trim().split(/\s+/).filter(Boolean).length) >= 4) {
+    rest = beforeAnd.trim();
+  }
+
+  const softer = rest.split(/\s+(?:so|that|which|after)\b/i)[0] ?? rest;
+
+  if ((softer.trim().split(/\s+/).filter(Boolean).length) >= 3) {
+    rest = softer.trim();
+  }
+
+  const setting = rest.split(/\s+(?:around|through|for)\b/i)[0] ?? rest;
+
+  if ((setting.trim().split(/\s+/).filter(Boolean).length) >= 4) {
+    rest = setting.trim();
+  }
+
+  const kept = rest.split(/\s+/).filter(Boolean).slice(0, 6);
+
+  while (kept.length > 2 && LEADING_STOP.has(kept[kept.length - 1]?.toLowerCase().replace(/[^a-z]/g, "") ?? "")) {
+    kept.pop();
+  }
+
+  const phrase = kept.join(" ").replace(/[,:;]+$/g, "");
+  return phrase || strengthLabel(name);
+}
+
+function directiveList(sentence: string) {
+  const clauses = sentence
+    .split(/\s*,\s*(?:and\s+)?|\s+and\s+/i)
+    .map((clause) => clause.trim())
+    .filter((clause) => clause.split(/\s+/).filter(Boolean).length >= 3);
+  const led = clauses.filter((clause) => startsWithTaskVerb(clause));
+
+  return clauses.length >= 2 && led.length >= 2;
+}
+
+export function rankRoleSkills(masterNames: string[], skills: ProfileSkill[], text: string) {
+  const hay = text.toLowerCase();
+  const ranked = masterNames
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((name) => {
+      const needle = name.toLowerCase();
+      let role = 0;
+
+      for (const skill of skills) {
+        const hit = skillNames(skill).some((item) => {
+          const label = item.trim().toLowerCase();
+          return label === needle || looselyCovers(item, name) || looselyCovers(name, item);
+        });
+
+        if (hit) {
+          role = Math.max(role, skill.requirement === "must" ? 100 : skill.requirement === "nice" ? 60 : 30);
+        }
+      }
+
+      const shown = needle.length >= 2 && hay.includes(needle);
+      return { name, score: role + (shown ? 20 : 0), related: role > 0 || shown };
+    })
+    .filter((item) => item.related)
+    .sort((left, right) => right.score - left.score || left.name.localeCompare(right.name));
+  const seen = new Set<string>();
+  const names: string[] = [];
+
+  for (const item of ranked) {
+    const key = item.name.toLowerCase();
+
+    if (seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+    names.push(item.name);
+
+    if (names.length >= 25) {
+      break;
+    }
+  }
+
+  return names;
+}
+
+function stripSentenceLead(sentence: string) {
+  return sentence.replace(/^\s*(?:sentence\s*)?\d+[\).\]]\s+/i, "").trim();
+}
+
+export function normalizeSummary(parts: string[]) {
+  const pieces = parts
+    .flatMap((part) => summarySentences(stripSentenceLead(part)).map(stripSentenceLead))
+    .map((sentence) => sentence.replace(/[.!?]+$/g, "").trim())
     .filter(Boolean);
+
+  if (pieces.length === 0) {
+    return "";
+  }
+
+  const three = pieces.length <= 3 ? pieces : [pieces[0], pieces[1], pieces.slice(2).join(", and ")];
+
+  return three.map((sentence) => `${sentence}.`).join(" ");
 }
 
 export function summaryProblems(summary: string, companies: string[], identityHints: string[], extra: SummaryExtra = {}) {
@@ -549,11 +1060,12 @@ export function summaryProblems(summary: string, companies: string[], identityHi
     problems.push("Do not open with an employer, and do not use I.");
   }
 
-  const second = (sentences[1] ?? "").toLowerCase();
-  const missedStrengths = (extra.strengthNames ?? []).map((name) => name.trim()).filter(Boolean).filter((name) => !strengthShown(name, second));
+  if (/\b(?:named next|strengths named|as follows|same kind of work|the pattern through the career)\b/i.test(summary)) {
+    problems.push("Say what the work is. Do not use a stock opening.");
+  }
 
-  if (missedStrengths.length > 0) {
-    problems.push(`Sentence 2 names these strengths: ${missedStrengths.slice(0, 3).join("; ")}.`);
+  if (sentences[1] && directiveList(sentences[1])) {
+    problems.push("Sentence 2 describes the pattern through the career, not a list of tasks.");
   }
 
   if (sentences.length === 3) {
@@ -564,15 +1076,6 @@ export function summaryProblems(summary: string, companies: string[], identityHi
     } else if (metrics > 2) {
       problems.push("Sentence 3 uses at most two results.");
     }
-  }
-
-  const named = (extra.skills ?? []).filter((name) => {
-    const skill = name.trim();
-    return skill.length >= 2 && new RegExp(`\\b${skill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(summary);
-  });
-
-  if (named.length > 3) {
-    problems.push("Use at most 3 skill names.");
   }
 
   for (const term of summaryBanned) {
@@ -591,20 +1094,152 @@ export function summaryProblems(summary: string, companies: string[], identityHi
   return [...new Set(problems)];
 }
 
-function strengthShown(name: string, sentence: string) {
-  const words = contentWords(name);
-  const longest = words.sort((left, right) => right.length - left.length)[0];
-
-  if (!longest) {
-    const label = name.trim().toLowerCase();
-    return label.length > 0 && sentence.includes(label);
-  }
-
-  return sentence.includes(longest);
+function metricCount(sentence: string) {
+  return metricSpans(sentence).length;
 }
 
-function metricCount(sentence: string) {
-  return sentence.match(/~?\$?\d[\d,]*(?:\.\d+)?\s?[kKmMbB]?%?/g)?.filter((token) => /\d/.test(token)).length ?? 0;
+function metricSpans(sentence: string) {
+  const spans: { start: number; end: number }[] = [];
+  const pattern = /~?\$?\d[\d,]*(?:\.\d+)?\s?[kKmMbB]?%?/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(sentence))) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = sentence.slice(Math.max(0, start - 3), start);
+    const after = sentence.slice(end, end + 3);
+
+    if (/\d\s*:$/.test(before) || /^\s*:/.test(after)) {
+      continue;
+    }
+
+    spans.push({ start, end });
+  }
+
+  return spans;
+}
+
+export function limitResultSentence(sentence: string) {
+  const spans = metricSpans(sentence);
+
+  if (spans.length <= 2) {
+    return sentence;
+  }
+
+  const secondEnd = spans[1]?.end ?? sentence.length;
+  const thirdStart = spans[2]?.start ?? sentence.length;
+  const between = sentence.slice(secondEnd, thirdStart);
+  const boundary = Math.max(between.lastIndexOf(","), between.search(/\s+and\s+/i));
+  let kept = boundary >= 0 ? sentence.slice(0, secondEnd + boundary) : sentence.slice(0, thirdStart);
+
+  kept = kept.replace(/[\s,;:]+$/, "").replace(/\s+\b(?:and|or|with|for|across|over|including|by)\s*$/i, "").trim();
+
+  if (!/[.!?]$/.test(kept)) {
+    kept = `${kept}.`;
+  }
+
+  return metricCount(kept) >= 1 && metricCount(kept) <= 2 ? kept : sentence;
+}
+
+export function ensureResultSentence(summary: string, sources: string[], companies: string[]) {
+  const sentences = summarySentences(summary);
+
+  if (sentences.length < 3) {
+    return summary;
+  }
+
+  const count = metricCount(sentences[2] ?? "");
+
+  if (count >= 1 && count <= 2) {
+    return summary;
+  }
+
+  const result = copiedResult(sources, companies);
+
+  if (!result) {
+    return summary;
+  }
+
+  const ended = /[.!?]$/.test(result) ? result : `${result}.`;
+  return [sentences[0], sentences[1], ended].join(" ");
+}
+
+export function limitSummaryResults(summary: string) {
+  const sentences = summarySentences(summary);
+
+  if (sentences.length < 3) {
+    return summary;
+  }
+
+  return [sentences[0], sentences[1], limitResultSentence(sentences[2] ?? "")].filter(Boolean).join(" ");
+}
+
+function copiedResult(sources: string[], companies: string[]) {
+  const usable = sources.flatMap((source) => summarySentences(source)).filter((sentence) => {
+    const metrics = metricCount(sentence);
+    const count = sentence.split(/\s+/).filter(Boolean).length;
+    const hay = sentence.toLowerCase();
+
+    if (metrics < 1 || metrics > 2 || count > 28 || /\bi\b/.test(sentence)) {
+      return false;
+    }
+
+    if (companies.some((company) => company.trim().length > 2 && hay.includes(company.trim().toLowerCase()))) {
+      return false;
+    }
+
+    return !summaryBanned.some((term) => hay.includes(term));
+  });
+
+  usable.sort((left, right) => left.split(/\s+/).length - right.split(/\s+/).length);
+  return usable[0] ?? "";
+}
+
+function summaryPhrase(name: string) {
+  if (/^[A-Z]{2,}/.test(name) || /^\d/.test(name)) {
+    return name;
+  }
+
+  return name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+export function fallbackSummary(title: string, labels: string[], sources: string[], companies: string[], extra: SummaryExtra = {}) {
+  const names = labels.map(patternLabel).map(summaryPhrase).filter((name) => name && !isVaguePatternName(name)).slice(0, 3);
+  const result = copiedResult(sources, companies);
+  const identity = title.trim();
+
+  if (!identity || names.length < 1 || !result) {
+    return "";
+  }
+
+  const listed = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]}, and ${names[2]}`;
+  const summary = [
+    `${identity} with a record of ${names[0]}.`,
+    `The work keeps coming back to ${listed}.`,
+    result,
+  ].join(" ");
+  const problems = summaryProblems(summary, companies, [], {
+    ...extra,
+    targetTitle: identity,
+    strengthNames: names,
+  });
+
+  return problems.length === 0 ? summary : "";
+}
+
+export function noteNamesBullet(note: string, bullet: string) {
+  const words = bullet.toLowerCase().match(/[a-z0-9$%+]{2,}/g) ?? [];
+  const hay = note.toLowerCase();
+
+  for (let index = 0; index <= words.length - 3; index += 1) {
+    const phrase = words.slice(index, index + 3).join(" ");
+
+    if (phrase.length >= 12 && hay.includes(phrase)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function keepValidSummary(previous: string, next: string, companies: string[], identityHints: string[], extra: SummaryExtra = {}) {

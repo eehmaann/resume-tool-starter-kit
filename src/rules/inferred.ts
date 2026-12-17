@@ -1,5 +1,9 @@
+import { startsWithResultVerb } from "@/rules/accomplishment-count";
 import { stripUngivenNumbers } from "@/rules/draft-numbers";
 import { containsWording, type UploadInferred } from "@/rules/parse-resume";
+import { wordingRepeats } from "@/rules/repeats";
+
+const PURPOSE = /(?:,)?\s+(?:allowing|enabling|letting|so that|in order to)\b[\s\S]*$/i;
 
 const LEVEL = /^(junior|senior|lead|principal|staff|expert|advanced|intermediate|beginner|entry|mid)$/i;
 
@@ -52,6 +56,9 @@ export function acceptInferred(input: {
     return items;
   }
 
+  const seenBullets: string[] = [];
+  const seenEvidence = new Set<string>();
+
   for (const bullet of input.bullets) {
     const evidence = bullet.evidence.trim();
     const stripped = stripUngivenNumbers(bullet.text, [input.source]);
@@ -60,15 +67,21 @@ export function acceptInferred(input: {
       continue;
     }
 
-    if (!stripped.text) {
+    const text = stripped.text.trim();
+    const key = text.toLowerCase();
+    const evidenceKey = evidence.toLowerCase().replace(/\s+/g, " ");
+
+    if (!text || seenEvidence.has(evidenceKey) || isTaskOnlyDraft(text) || seenBullets.some((kept) => wordingRepeats(kept, text) > 0)) {
       continue;
     }
 
+    seenEvidence.add(evidenceKey);
+    seenBullets.push(key);
     next += 1;
     items.push({
       id: `inferred-${next}`,
       kind: "bullet",
-      content: stripped.text,
+      content: text,
       evidence,
       strength: null,
       jobKey: null,
@@ -76,4 +89,20 @@ export function acceptInferred(input: {
   }
 
   return items;
+}
+
+function isTaskOnlyDraft(text: string) {
+  const trimmed = text.trim();
+  const body = trimmed.replace(PURPOSE, "").trim();
+
+  if (startsWithResultVerb(body)) {
+    return false;
+  }
+
+  if (body.length < trimmed.length) {
+    return true;
+  }
+
+  const first = body.toLowerCase().match(/^[a-z][a-z'-]*/)?.[0] ?? "";
+  return (first === "gave" || first === "granted") && /\b(permission|access|viewing)\b/i.test(trimmed);
 }

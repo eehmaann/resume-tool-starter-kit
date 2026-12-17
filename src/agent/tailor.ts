@@ -65,7 +65,7 @@ export async function writeSummary(
       .replace("{identity}", identity)
       .replace("{themes}", themes)
       .replace("{repair}", repair),
-    45_000,
+    90_000,
   );
 }
 

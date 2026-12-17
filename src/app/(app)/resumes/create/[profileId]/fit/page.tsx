@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { FitCheck } from "@/components/fit-check";
 import { getSignedInUser } from "@/lib/auth";
+import { suggestPortfolio } from "@/lib/portfolio-suggestions";
 import { jobProfilesSetupMessage } from "@/lib/database-setup";
 import { loadJobProfile } from "@/lib/job-data";
 import { runFit } from "@/lib/run-fit";
@@ -43,6 +44,12 @@ async function FitContent({ params }: { params: Promise<{ profileId: string }> }
     notFound();
   }
 
+  const portfolio = await suggestPortfolio(
+    user.id,
+    fit.masterId,
+    fit.missing.map((row) => row.name),
+  );
+
   const profile = loaded.profile;
 
   return (
@@ -70,6 +77,8 @@ async function FitContent({ params }: { params: Promise<{ profileId: string }> }
       postingLine={postingLine(profile.readStatus, Boolean(profile.sourceUrl))}
       sourceText={profile.sourceText}
       reason={fit.reason}
+      portfolioSuggestions={portfolio.suggestions}
+      portfolioJobs={portfolio.jobs}
     />
   );
 }

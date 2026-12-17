@@ -11,7 +11,7 @@ import type { ActionState } from "@/lib/forms";
 import { readDocumentFile } from "@/lib/read-document";
 import { readDecisions } from "@/lib/bullet-record";
 import { createClient } from "@/lib/supabase/server";
-import { blocksFromPlainText, chosenTitle, withShownSkills, type UploadDraft, type UploadJob } from "@/rules/parse-resume";
+import { blocksFromPlainText, chosenTitle, keptArtifact, withShownSkills, type UploadDraft, type UploadJob } from "@/rules/parse-resume";
 import { jobMatchKey } from "@/rules/repeats";
 import { readMonthYear } from "@/rules/upload-dates";
 
@@ -119,13 +119,17 @@ export async function uploadDocument(
     return { error: "This file has no text to read. Paste the text instead." };
   }
 
-  const draft = await readUpload({
-    userId: user.id,
-    sourceName: name,
-    blocks,
-    sourceText: text,
-    kind: documentKind,
-  });
+  const draft =
+    documentKind === "artifact"
+      ? keptArtifact(name, text)
+      : await readUpload({
+          userId: user.id,
+          sourceName: name,
+          blocks,
+          sourceText: text,
+          kind: "resume",
+          knownSkillNames: await knownSkillNames(supabase, user.id, masterId),
+        });
   const uploadId = crypto.randomUUID();
   let filePath: string | null = null;
 
@@ -140,9 +144,9 @@ export async function uploadDocument(
     file_path: filePath,
     file_name: name,
     kind: draft.kind,
-    parse_status: "parsed",
+    parse_status: draft.kind === "artifact" ? "saved" : "parsed",
     parsed: draft,
-    check_after: checkAfter,
+    check_after: draft.kind === "artifact" ? false : checkAfter,
   });
 
   if (inserted.error) {
@@ -157,7 +161,31 @@ export async function uploadDocument(
     };
   }
 
+  if (draft.kind === "artifact") {
+    refresh(masterId);
+    redirect(`${await destination(masterId)}?kept=${encodeURIComponent(name)}`);
+  }
+
   redirect(`/master/${masterId}/uploads/${uploadId}`);
+}
+
+async function knownSkillNames(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  masterId: string,
+) {
+  const knownSkills = await supabase.from("skills").select("name").eq("master_id", masterId).eq("user_id", userId);
+  const waitingSkills = await supabase
+    .from("inferred_items")
+    .select("content")
+    .eq("master_id", masterId)
+    .eq("user_id", userId)
+    .eq("kind", "skill");
+
+  return [
+    ...(knownSkills.data ?? []).map((skill) => skill.name),
+    ...(waitingSkills.data ?? []).map((item) => item.content),
+  ];
 }
 
 export async function discardUpload(formData: FormData) {
@@ -185,6 +213,32 @@ export async function discardUpload(formData: FormData) {
   redirect(await destination(masterId));
 }
 
+export async function removeKeptPortfolio(formData: FormData) {
+  const user = await requireUser();
+  const uploadId = String(formData.get("uploadId") ?? "");
+  const masterId = String(formData.get("masterId") ?? "");
+  const supabase = await createClient();
+  const row = await supabase
+    .from("uploads")
+    .select("file_path, kind")
+    .eq("id", uploadId)
+    .eq("master_id", masterId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!row.data || row.data.kind !== "artifact") {
+    redirect(await destination(masterId));
+  }
+
+  if (row.data.file_path) {
+    await supabase.storage.from("uploads").remove([row.data.file_path]);
+  }
+
+  await supabase.from("uploads").delete().eq("id", uploadId).eq("user_id", user.id).eq("kind", "artifact");
+  refresh(masterId);
+  redirect(await destination(masterId));
+}
+
 export async function saveUpload(
   _previous: ActionState | null,
   formData: FormData,
@@ -196,7 +250,7 @@ export async function saveUpload(
   const supabase = await createClient();
   const row = await supabase
     .from("uploads")
-    .select("parsed, parse_status")
+    .select("parsed, parse_status, kind")
     .eq("id", uploadId)
     .eq("master_id", masterId)
     .eq("user_id", user.id)
@@ -211,6 +265,17 @@ export async function saveUpload(
   }
 
   const stored = uploadDraftSchema.safeParse(row.data.parsed);
+
+  if (row.data.kind === "artifact" || (stored.success && stored.data.kind === "artifact")) {
+    await supabase
+      .from("uploads")
+      .update({ parse_status: "saved", kind: "artifact", updated_at: new Date().toISOString() })
+      .eq("id", uploadId)
+      .eq("user_id", user.id);
+    refresh(masterId);
+    redirect(`${await destination(masterId)}?kept=${encodeURIComponent(stored.success ? stored.data.sourceName : "Portfolio")}`);
+  }
+
   const edits = uploadEditsSchema.safeParse(readJson(formData.get("draft")));
 
   if (!stored.success || !edits.success) {
@@ -355,6 +420,38 @@ export async function addInferredItems(
 
   refresh(masterId);
   return { message: ids.length === 1 ? "Added." : "Added the selected items." };
+}
+
+export async function removeInferredItems(
+  _previous: ActionState | null,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const masterId = String(formData.get("masterId") ?? "");
+  const ids = formData.getAll("itemId").map(String).filter(Boolean);
+  const supabase = await createClient();
+
+  if (ids.length === 0) {
+    return { error: "Choose at least one item to delete." };
+  }
+
+  const removed = await supabase
+    .from("inferred_items")
+    .delete()
+    .in("id", ids)
+    .eq("master_id", masterId)
+    .eq("user_id", user.id);
+
+  if (removed.error) {
+    return {
+      error: isMissingTable(removed.error)
+        ? uploadsSetupMessage
+        : "Those items could not be deleted. Try again.",
+    };
+  }
+
+  refresh(masterId);
+  return { message: ids.length === 1 ? "Deleted." : "Deleted the selected items." };
 }
 
 async function addInferredSkill(
@@ -560,23 +657,51 @@ async function writeDraft(userId: string, masterId: string, uploadId: string, dr
   }
 
   const skills = await supabase.from("skills").select("id, name, state").eq("master_id", masterId).eq("user_id", userId);
+  const waiting = await supabase
+    .from("inferred_items")
+    .select("kind, content")
+    .eq("master_id", masterId)
+    .eq("user_id", userId);
+  const takenSkills = new Set<string>();
+  const takenBullets = new Set<string>();
+
+  for (const row of skills.data ?? []) {
+    takenSkills.add(row.name.trim().toLowerCase());
+  }
+
+  for (const row of waiting.data ?? []) {
+    const key = row.content.trim().toLowerCase();
+
+    if (!key) {
+      continue;
+    }
+
+    if (row.kind === "skill") {
+      takenSkills.add(key);
+    } else {
+      takenBullets.add(key);
+    }
+  }
+
   let skillPosition = await nextPosition("skills", masterId, userId);
 
   if (!skills.error) {
     for (const skill of draft.skills) {
       const name = skill.name.trim();
+      const key = name.toLowerCase();
 
       if (!name) {
         continue;
       }
 
-      const found = (skills.data ?? []).find((row) => row.name.trim().toLowerCase() === name.toLowerCase());
+      const found = (skills.data ?? []).find((row) => row.name.trim().toLowerCase() === key);
 
-      if (found) {
-        if (found.state !== "shown" && skill.shownInBullet) {
+      if (found || takenSkills.has(key)) {
+        if (found && found.state !== "shown" && skill.shownInBullet) {
           await supabase.from("skills").update({ state: "shown", updated_at: new Date().toISOString() }).eq("id", found.id);
         }
 
+        takenSkills.add(key);
         continue;
       }
 
@@ -587,6 +712,7 @@ async function writeDraft(userId: string, masterId: string, uploadId: string, dr
         state: skill.shownInBullet ? "shown" : "listed not yet shown",
         position: skillPosition,
       });
+      takenSkills.add(key);
       skillPosition += 1;
     }
   }
@@ -594,7 +720,14 @@ async function writeDraft(userId: string, masterId: string, uploadId: string, dr
   let inferredPosition = await nextPosition("inferred_items", masterId, userId);
 
   for (const item of draft.inferred) {
-    if (!item.content.trim() || !item.evidence.trim()) {
+    const content = item.content.trim();
+    const key = content.toLowerCase();
+
+    if (!content || !item.evidence.trim()) {
+      continue;
+    }
+
+    if (item.kind === "skill" ? takenSkills.has(key) : takenBullets.has(key)) {
       continue;
     }
 
@@ -603,10 +736,17 @@ async function writeDraft(userId: string, masterId: string, uploadId: string, dr
       master_id: masterId,
       upload_id: uploadId,
       kind: item.kind,
-      content: item.content.trim(),
+      content,
       evidence: item.evidence.trim(),
       position: inferredPosition,
     });
+
+    if (item.kind === "skill") {
+      takenSkills.add(key);
+    } else {
+      takenBullets.add(key);
+    }
+
     inferredPosition += 1;
   }
 

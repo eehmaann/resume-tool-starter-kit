@@ -7,6 +7,7 @@ import { readContent } from "@/lib/run-tailor";
 import { editWarnings } from "@/rules/resume-edit";
 import { skillNames } from "@/rules/tailor";
 import type { TailoredContent } from "@/lib/tailor-types";
+import { isSoftSkill } from "@/rules/ats-terms";
 import { checkWholeResume } from "@/rules/whole-resume";
 import type { ProfileSkill, ProfileTheme, LikelyProblem } from "@/rules/job-profile";
 
@@ -94,11 +95,25 @@ export async function saveTailoredEdits(_previous: { error?: string; notes?: { m
     coveredMustNames: [],
     topMustNames: profileSkills.filter((skill) => skill.requirement === "must").slice(0, 5).map((skill) => skill.capability),
     skillNames: profileSkills.flatMap(skillNames),
+    softSkillNames: profileSkills.filter((skill) => isSoftSkill(skill)).map((skill) => skill.capability),
     focusWords: [themes[0]?.work, problems[0]?.problem].filter(Boolean).join(" "),
     mostRecentJobId: next.jobs.find((job) => job.section === "experience")?.id ?? null,
     jobs: next.jobs,
     today: new Date(),
   });
+  const swapped = new Map(checked.bullets.filter((bullet) => checked.synonymIds.includes(bullet.id)).map((bullet) => [bullet.id, bullet.text]));
+  next.jobs = next.jobs.map((job) => ({
+    ...job,
+    bullets: job.bullets.map((bullet) => {
+      const text = swapped.get(bullet.id);
+
+      if (!text || text.trim() === bullet.sourceText.trim()) {
+        return { ...bullet, text: text ?? bullet.text };
+      }
+
+      return { ...bullet, text, change: "synonym" as const };
+    }),
+  }));
   const notes = editWarnings({
     summary,
     bullets: next.jobs.flatMap((job) => job.bullets.map((bullet) => ({ source: bullet.sourceText, text: bullet.text }))),

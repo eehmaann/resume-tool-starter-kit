@@ -6,23 +6,35 @@ import { tailoredSetupMessage } from "@/lib/database-setup";
 import { getProfile } from "@/lib/profile";
 import { loadTailored } from "@/lib/tailor-data";
 import { contactEntries, resumeHeadings } from "@/rules/resume-format";
+import { readingAreas } from "@/rules/tailor";
 import { createdLabel, monthSpan } from "@/rules/tracking";
 
 export const metadata = {
   title: "Tailored resume · [App name]",
 };
 
-export default function ResumePage(props: { params: Promise<{ id: string }> }) {
+export default function ResumePage(props: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <Suspense fallback={<p className="text-sm text-muted">Loading the tailored resume…</p>}>
-      <ResumeContent params={props.params} />
+      <ResumeContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }
 
-async function ResumeContent({ params }: { params: Promise<{ id: string }> }) {
+async function ResumeContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await getSignedInUser();
   const { id } = await params;
+  const query = await searchParams;
+  const scoreFlag = Array.isArray(query.score) ? query.score[0] : query.score;
 
   if (!user) {
     redirect(`/signin?next=/resumes/${id}`);
@@ -47,6 +59,10 @@ async function ResumeContent({ params }: { params: Promise<{ id: string }> }) {
   ].filter((section) => section.jobs.length > 0);
   const remaining = record.remaining.filter(
     (item, index, all) => all.findIndex((other) => other.fix === item.fix && other.message === item.message) === index,
+  );
+  const review = record.runs.find((run) => run.stage === "reviewing");
+  const reviewNotes = (review?.scores.rounds ?? []).filter(
+    (round) => round.score !== null && round.note.trim() !== "" && round.note !== "Every area passed.",
   );
 
   return (
@@ -85,6 +101,9 @@ async function ResumeContent({ params }: { params: Promise<{ id: string }> }) {
         detail: [item.degree, item.field].filter(Boolean).join(" "),
       }))}
       score={record.score === null ? null : Math.round(record.score)}
+      scoreUsed={scoreFlag === "used"}
+      reading={readingAreas(review?.scores.areas)}
+      reviewNotes={reviewNotes.map((round) => ({ round: round.round, note: round.note }))}
       atsPct={record.atsPct === null ? null : Math.round(record.atsPct)}
       niceFound={record.content.ats?.niceFound ?? 0}
       provider={record.provider}

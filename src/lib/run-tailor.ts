@@ -29,6 +29,7 @@ import { contentWords } from "@/rules/fit-check";
 import type { LikelyProblem, ProfileSkill, ProfileTheme } from "@/rules/job-profile";
 import {
   atsMatch,
+  careerPatterns,
   chooseThree,
   codeRelevance,
   creditShown,
@@ -36,14 +37,22 @@ import {
   keepStrengths,
   newPostingPhrase,
   pickAndOrder,
+  rankRoleSkills,
   reviewDecision,
   scoreOutOf100,
   skillNames,
   summaryProblems,
+  patternLabel,
+  normalizeSummary,
+  fallbackSummary,
+  isVaguePatternName,
+  ensureResultSentence,
+  limitSummaryResults,
   keepValidSummary,
   type SourceBullet,
   type SourceJob,
 } from "@/rules/tailor";
+import { applyAtsWording, isSoftSkill, reachableMustHaves } from "@/rules/ats-terms";
 import { checkWholeResume, type ResumeIssue } from "@/rules/whole-resume";
 
 type RunInput = {
@@ -57,7 +66,7 @@ type RunInput = {
   secret: string;
 };
 
-type MasterBullet = SourceBullet & { educationId: string | null };
+type MasterBullet = SourceBullet & { educationId: string | null; position: number };
 type MasterJob = SourceJob;
 type MasterEducation = {
   id: string;
@@ -219,13 +228,16 @@ async function pickStage(
   }
 
   for (const bullet of loaded.bullets) {
-    if (!bullet.jobId || relevance.has(bullet.id)) {
+    if (!bullet.jobId) {
       continue;
     }
 
+    const code = codeRelevance(bullet, loaded.profile.skills, loaded.profile.themes, loaded.profile.likelyProblems);
+    const model = relevance.get(bullet.id);
+
     relevance.set(bullet.id, {
-      relevance: codeRelevance(bullet, loaded.profile.skills, loaded.profile.themes, loaded.profile.likelyProblems),
-      reason: "",
+      relevance: Math.max(code, model?.relevance ?? 0),
+      reason: model?.reason || "",
     });
   }
 
@@ -245,26 +257,33 @@ async function pickStage(
     relevance,
     today,
   });
-  const jobs: TailoredJob[] = picked.map((job) => ({
-    id: job.id,
-    company: job.company,
-    title: job.title,
-    startDate: job.startDate,
-    endDate: job.endDate,
-    isCurrent: job.isCurrent,
-    section: job.section,
-    bullets: job.bullets.map((bullet) => ({
-      id: bullet.id,
-      sourceText: bullet.text,
-      text: bullet.text,
-      reason: bullet.reason,
-      score: bullet.score,
-      pinned: false,
-      isHonor: bullet.isHonor,
-      accomplishmentTypes: bullet.accomplishmentTypes,
-      change: "kept" as const,
-    })),
-  }));
+  const positions = new Map(loaded.bullets.map((bullet) => [bullet.id, bullet.position]));
+  const jobs: TailoredJob[] = picked.map((job) => {
+    const masterOrder = [...job.bullets].sort(
+      (left, right) => (positions.get(left.id) ?? 0) - (positions.get(right.id) ?? 0) || left.id.localeCompare(right.id),
+    );
+
+    return {
+      id: job.id,
+      company: job.company,
+      title: job.title,
+      startDate: job.startDate,
+      endDate: job.endDate,
+      isCurrent: job.isCurrent,
+      section: job.section,
+      bullets: job.bullets.map((bullet, index) => ({
+        id: bullet.id,
+        sourceText: bullet.text,
+        text: bullet.text,
+        reason: bullet.reason,
+        score: bullet.score,
+        pinned: false,
+        isHonor: bullet.isHonor,
+        accomplishmentTypes: bullet.accomplishmentTypes,
+        change: masterOrder[index]?.id === bullet.id ? ("kept" as const) : ("reordered" as const),
+      })),
+    };
+  });
   const chosenText = jobs.flatMap((job) => job.bullets.map((bullet) => bullet.text)).join("\n");
   const education = educationFor(loaded, chosenText);
   const skills = skillGroups([], loaded.skillNames, loaded.profile.skills, chosenText);
@@ -281,19 +300,43 @@ async function pickStage(
 async function adaptStage(input: RunInput, profile: StoredJobProfile, content: TailoredContent) {
   const role = roleBrief(profile);
   const names = profile.skills.flatMap(skillNames);
-  const lines = content.jobs
-    .map((job) => `${job.title} at ${job.company}\n${job.bullets.map((bullet) => `${bullet.id}: ${bullet.sourceText}`).join("\n")}`)
-    .join("\n\n")
-    .slice(0, 24_000);
   const changes = new Map<string, { text: string; change: TailoredBullet["change"] }>();
+  const allowed = new Set<TailoredBullet["change"]>(["kept", "reordered", "trimmed", "combined", "term", "synonym"]);
+  const chunks: string[] = [];
+  let chunk: string[] = [];
 
-  try {
-    const adapted = await adaptChosenBullets(input.writer, lines, names.join(", "), role);
+  for (const job of content.jobs) {
+    for (const bullet of job.bullets) {
+      chunk.push(`${bullet.id}: ${bullet.sourceText}`);
 
-    for (const bullet of adapted.bullets) {
-      changes.set(bullet.bulletId, { text: bullet.text, change: bullet.change });
+      if (chunk.length === 8) {
+        chunks.push(chunk.join("\n"));
+        chunk = [];
+      }
     }
-  } catch {
+  }
+
+  if (chunk.length > 0) {
+    chunks.push(chunk.join("\n"));
+  }
+
+  let adaptedAny = false;
+
+  for (const piece of chunks) {
+    try {
+      const adapted = await adaptChosenBullets(input.writer, piece, names.join(", "), role);
+      adaptedAny = true;
+
+      for (const bullet of adapted.bullets) {
+        const change = allowed.has(bullet.change as TailoredBullet["change"]) ? (bullet.change as TailoredBullet["change"]) : "kept";
+        changes.set(bullet.bulletId, { text: bullet.text, change });
+      }
+    } catch {
+      // A chunk that does not finish leaves those bullets as written. Other chunks still apply.
+    }
+  }
+
+  if (!adaptedAny && !content.jobs.some((job) => job.bullets.some((bullet) => bullet.change === "reordered"))) {
     return {
       jobs: content.jobs,
       detail: "Bullets stayed as written because adapting did not finish. Nothing new was added.",
@@ -313,7 +356,7 @@ async function adaptStage(input: RunInput, profile: StoredJobProfile, content: T
 
         const guarded = guardAdapted(bullet.sourceText, next.text, sources, profile.sourceText, names);
         const text = looksBroken(guarded.text, bullet.sourceText) ? bullet.sourceText : guarded.text || bullet.sourceText;
-        const change = guarded.reverted || text === bullet.sourceText ? "kept" : next.change;
+        const change = text === bullet.sourceText ? (bullet.change === "reordered" ? "reordered" : "kept") : next.change;
         return { ...bullet, text, change };
       }),
     };
@@ -372,42 +415,80 @@ async function summaryStage(input: RunInput, loaded: Bundle, content: TailoredCo
     job.bullets.map((bullet) => ({ id: bullet.id, text: bullet.sourceText, company: job.company, reason: bullet.reason, score: bullet.score })),
   );
   const promptBullets = bullets.map((bullet) => `${bullet.id} (${bullet.company}): ${bullet.text}`).join("\n").slice(0, 24_000);
-  let proposed: TailoredStrength[] = [];
+  let kept: ReturnType<typeof keepStrengths> = [];
   let missing: string[] = [];
   let skills = content.skills;
 
   try {
     const answer = await proposeStrengths(input.writer, promptBullets, loaded.skillNames.join(", "), roleBrief(loaded.profile));
-    const kept = keepStrengths(answer.strengths, bullets.map((bullet) => ({ id: bullet.id, text: bullet.text })));
-    const chosen = new Set(chooseThree(kept).map((item) => item.name));
-    proposed = kept.map((item, index) => ({ ...item, id: `strength-${index}`, chosen: chosen.has(item.name) }));
+    kept = keepStrengths(answer.strengths, bullets.map((bullet) => ({ id: bullet.id, text: bullet.text })));
     missing = answer.missing.map((item) => item.trim()).filter(Boolean).slice(0, 6);
     skills = skillGroups(answer.skillGroups, loaded.skillNames, loaded.profile.skills, promptBullets);
   } catch {
-    proposed = [];
+    kept = [];
   }
 
-  if (proposed.filter((item) => item.chosen).length < 3) {
-    proposed = fillStrengths(proposed, bullets);
-  }
+  const covered = new Set(kept.flatMap((item) => item.evidence.map((piece) => piece.bulletId)));
+  const derived = chooseThree(kept).length >= 3
+    ? []
+    : careerPatterns(bullets).filter((item) => item.evidence.some((piece) => !covered.has(piece.bulletId)));
+  const combined = [...kept, ...derived];
+  const chosen = new Set(chooseThree(combined).map((item) => item.name));
+  let proposed: TailoredStrength[] = combined.map((item, index) => ({ ...item, id: `strength-${index}`, chosen: chosen.has(item.name) }));
 
-  const selected = proposed.filter((item) => item.chosen).slice(0, 3);
+  const selected = proposed
+    .filter((item) => item.chosen)
+    .slice(0, 3)
+    .map((item) => ({ ...item, name: patternLabel(item.name) }));
+
+  if (selected.length === 0) {
+    throw new Error("No strength showed up in more than one bullet. A single accomplishment is not a strength. Try again.");
+  }
+  const labeled = new Map(selected.map((item) => [item.id, item.name]));
+  proposed = proposed.map((item) => (labeled.has(item.id) ? { ...item, name: labeled.get(item.id) ?? item.name } : item));
   const strengthText = selected
-    .map((item) => `${item.name} (${item.kind}): ${item.fit}\n${item.evidence.map((piece) => piece.quote).join("\n")}`)
+    .map((item) => {
+      const heading = isVaguePatternName(item.name) ? "Pattern in the quotes" : item.name;
+      return `${heading} (${item.kind}): ${item.fit}\n${item.evidence.map((piece) => piece.quote).join("\n")}`;
+    })
     .join("\n\n");
   const problem = loaded.profile.likelyProblems[0]?.problem || "Not stated";
-  const check = summaryCheck(loaded, selected.map((item) => item.name));
+  const check = summaryCheck(loaded, selected.map((item) => item.name).filter((name) => !isVaguePatternName(name)));
   const skillList = check.extra.skills?.join(", ") ?? "";
-  let summary = await draftSummary(input.writer, strengthText, skillList, problem, check.identity, check.themes.join("; "), "None.");
+  let summary = ensureResultSentence(
+    await draftSummary(input.writer, strengthText, skillList, problem, check.identity, check.themes.join("; "), "None."),
+    check.extra.sources ?? [],
+    check.companies,
+  );
   let problems = summaryProblems(summary, check.companies, check.hints, check.extra);
 
   if (problems.length > 0) {
-    summary = await draftSummary(input.writer, strengthText, skillList, problem, check.identity, check.themes.join("; "), problems.join(" "));
+    summary = ensureResultSentence(
+      await draftSummary(input.writer, strengthText, skillList, problem, check.identity, check.themes.join("; "), problems.join(" ")),
+      check.extra.sources ?? [],
+      check.companies,
+    );
     problems = summaryProblems(summary, check.companies, check.hints, check.extra);
   }
 
   if (!summary.trim() || problems.length > 0) {
-    throw new Error(`The summary did not stay within the rules: ${problems[0] ?? "Write exactly 3 sentences."} Try again.`);
+    const fallback = fallbackSummary(
+      check.identity,
+      selected.map((item) => item.name),
+      check.extra.sources ?? [],
+      check.companies,
+      check.extra,
+    );
+
+    if (fallback) {
+      summary = fallback;
+      problems = [];
+    }
+  }
+
+  if (!summary.trim() || problems.length > 0) {
+    const reason = !summary.trim() ? "The summary could not be written." : problems[0];
+    throw new Error(`The summary did not stay within the rules: ${reason} Try again.`);
   }
 
   const names = selected.map((item) => item.name);
@@ -436,20 +517,22 @@ function claimsStage(loaded: Bundle, content: TailoredContent, summary: string, 
   const stripped = stripUngivenNumbers(summary, masterTexts);
   removed.push(...stripped.removed);
   const check = summaryCheck(loaded, strengthNames);
-  const summaryIssues = summaryProblems(stripped.text, check.companies, check.hints, check.extra);
+  const limited = ensureResultSentence(limitSummaryResults(stripped.text), masterTexts, check.companies);
+  const summaryIssues = summaryProblems(limited, check.companies, check.hints, check.extra);
 
   if (summaryIssues.length > 0) {
     throw new Error(`The summary did not stay within the rules: ${summaryIssues[0]} Try again.`);
   }
 
-  const nextSummary = stripped.text;
+  const nextSummary = limited;
   const phrase = newPostingPhrase(masterTexts.join("\n"), nextSummary, loaded.profile.sourceText, names);
 
   if (phrase) {
     removed.push(`"${phrase}" was copied from the posting`);
   }
 
-  const checked = applyWhole({ ...content, jobs }, nextSummary, loaded, today);
+  const worded = applyTailoredTerms({ ...content, jobs }, nextSummary, loaded);
+  const checked = applyWhole(worded.content, worded.summary, loaded, today);
   const detail = removed.length === 0
     ? "Every number and verb matches the master resume."
     : `${removed.length} unsupported ${removed.length === 1 ? "item" : "items"} removed (${removed.slice(0, 3).join("; ")}).`;
@@ -484,6 +567,7 @@ async function reviewStage(
   let current = content;
   let currentSummary = summary;
   const rounds = [...finished];
+  let latestAreas = prior.areas;
   let lastNote = "Reviewing now.";
   let lastScore = previousTotal ?? 0;
 
@@ -523,11 +607,33 @@ async function reviewStage(
     ];
     lastNote = fixes[0] || "Every area passed.";
     lastScore = total;
+    latestAreas = {
+      fit: { score: evaluation.areas.fit.score, fix: evaluation.areas.fit.fix },
+      strength: { score: evaluation.areas.strength.score, fix: evaluation.areas.strength.fix },
+      differentiation: { score: evaluation.areas.differentiation.score, fix: evaluation.areas.differentiation.fix },
+      clarity: { score: evaluation.areas.clarity.score, fix: evaluation.areas.clarity.fix },
+      skim: { score: evaluation.areas.skim.score, fix: evaluation.areas.skim.fix },
+    };
     rounds.push({ round, score: total, note: lastNote });
     const cleaned = removeQuotes(current, currentSummary, evaluation.remove.map((item) => item.quote), masterDocument(loaded));
     current = cleaned.content;
     currentSummary = cleaned.summary;
-    const decision = reviewDecision({ round, areas, previousTotal, total });
+    const worded = applyTailoredTerms(current, currentSummary, loaded);
+    current = worded.content;
+    currentSummary = worded.summary;
+    const matchNow = atsFor(loaded.profile, current, currentSummary);
+    const reachable = reachableMustHaves(loaded.profile.skills, masterCorpus(loaded), tailoredPlain(currentSummary, current));
+    fixes.push(
+      ...reachable.map((skill) => `Use the posting's skill name "${skill.capability}" where the master resume already shows it. Do not add a skill the master resume does not show.`),
+    );
+    const decision = reviewDecision({
+      round,
+      areas,
+      previousTotal,
+      total,
+      atsPercent: matchNow.percent,
+      reachable: reachable.length > 0,
+    });
     previousTotal = total;
     await markStage(
       admin,
@@ -537,13 +643,7 @@ async function reviewStage(
       "A separate review scores the resume, then it is revised. Stops early once everything passes.",
       {
         rounds,
-        areas: {
-          fit: evaluation.areas.fit.score,
-          strength: evaluation.areas.strength.score,
-          differentiation: evaluation.areas.differentiation.score,
-          clarity: evaluation.areas.clarity.score,
-          skim: evaluation.areas.skim.score,
-        },
+        areas: latestAreas,
       },
       input.evaluatorModel,
     );
@@ -576,7 +676,8 @@ async function reviewStage(
         }),
       })),
     };
-    const checked = applyWhole(current, currentSummary, loaded, new Date());
+    const revisedTerms = applyTailoredTerms(current, currentSummary, loaded);
+    const checked = applyWhole(revisedTerms.content, revisedTerms.summary, loaded, new Date());
     current = checked.content;
     currentSummary = checked.summary;
     round += 1;
@@ -594,10 +695,312 @@ async function reviewStage(
     summary: currentSummary,
     score: lastScore,
     detail: `Round ${rounds.length} of 3.`,
-    scores: { rounds, areas: prior.areas } satisfies RunScores,
+    scores: { rounds, areas: latestAreas } satisfies RunScores,
     remaining,
     strengths,
   };
+}
+
+export async function rescoreTailored(input: {
+  userId: string;
+  resumeId: string;
+  evaluator: LanguageModel;
+  provider: string;
+  model: string;
+}) {
+  const admin = createAdminClient();
+  const loaded = await loadBundle(admin, input.userId, input.resumeId);
+
+  if (!loaded) {
+    throw new Error("This tailored resume could not be found.");
+  }
+
+  const evaluation = await evaluateTailored(
+    input.evaluator,
+    masterDocument(loaded),
+    roleBrief(loaded.profile),
+    tailoredDocument(loaded.summary, loaded.content),
+  );
+  const areas = {
+    fit: { score: evaluation.areas.fit.score, fix: evaluation.areas.fit.fix },
+    strength: { score: evaluation.areas.strength.score, fix: evaluation.areas.strength.fix },
+    differentiation: { score: evaluation.areas.differentiation.score, fix: evaluation.areas.differentiation.fix },
+    clarity: { score: evaluation.areas.clarity.score, fix: evaluation.areas.clarity.fix },
+    skim: { score: evaluation.areas.skim.score, fix: evaluation.areas.skim.fix },
+  };
+  const total = scoreOutOf100([
+    areas.fit.score,
+    areas.strength.score,
+    areas.differentiation.score,
+    areas.clarity.score,
+    areas.skim.score,
+  ]);
+  const existing = await admin
+    .from("tailoring_runs")
+    .select("area_scores")
+    .eq("tailored_resume_id", input.resumeId)
+    .eq("user_id", input.userId)
+    .eq("stage", "reviewing")
+    .maybeSingle();
+  const prior = readScores(existing.data?.area_scores);
+  const note = Object.values(areas).find((area) => area.score < 4 && area.fix.trim())?.fix.trim() || "Every area passed.";
+  const rounds = [...(prior.rounds ?? []), { round: (prior.rounds?.length ?? 0) + 1, score: total, note }];
+  const saved = await admin
+    .from("tailored_resumes")
+    .update({ score: total, updated_at: new Date().toISOString() })
+    .eq("id", input.resumeId)
+    .eq("user_id", input.userId);
+
+  if (saved.error) {
+    throw new Error("The score could not be saved. Try again.");
+  }
+
+  await admin.from("tailoring_runs").upsert(
+    {
+      user_id: input.userId,
+      tailored_resume_id: input.resumeId,
+      stage: "reviewing",
+      round: rounds.length,
+      area_scores: { rounds, areas },
+      state: "done",
+      detail: `Rechecked. ${total} / 100.`,
+      provider: input.provider,
+      model: input.model,
+    },
+    { onConflict: "tailored_resume_id,stage" },
+  );
+
+  return total;
+}
+
+const scoreAreaIds = ["fit", "strength", "differentiation", "clarity", "skim"] as const;
+
+function storedArea(value: unknown) {
+  if (typeof value === "number" && value >= 1 && value <= 5) {
+    return { score: value, fix: "" };
+  }
+
+  if (!value || typeof value !== "object" || !("score" in value)) {
+    return null;
+  }
+
+  const score = value.score;
+  const fix = "fix" in value && typeof value.fix === "string" ? value.fix.trim() : "";
+
+  if (typeof score !== "number" || score < 1 || score > 5) {
+    return null;
+  }
+
+  return { score, fix };
+}
+
+function acceptedSummary(previous: string, raw: string, sources: string[], check: ReturnType<typeof summaryCheck>) {
+  const next = limitSummaryResults(stripUngivenNumbers(normalizeSummary([raw]), sources).text);
+  return keepValidSummary(previous, next, check.companies, check.hints, check.extra);
+}
+
+export async function applyApprovedFixes(input: {
+  userId: string;
+  resumeId: string;
+  writer: LanguageModel;
+  area: string;
+  detail: string;
+}) {
+  const admin = createAdminClient();
+  const loaded = await loadBundle(admin, input.userId, input.resumeId);
+
+  if (!loaded) {
+    throw new Error("This tailored resume could not be found.");
+  }
+
+  const existing = await admin
+    .from("tailoring_runs")
+    .select("area_scores, provider, model")
+    .eq("tailored_resume_id", input.resumeId)
+    .eq("user_id", input.userId)
+    .eq("stage", "reviewing")
+    .maybeSingle();
+  const prior = readScores(existing.data?.area_scores);
+  const stored = prior.areas ?? {};
+  const chosen = input.area === "all" || input.area === "notes" ? [...scoreAreaIds] : scoreAreaIds.filter((id) => id === input.area);
+  let fixes = chosen.flatMap((id) => {
+    const area = storedArea(stored[id]);
+    return area && area.score < 4 && area.fix ? [`${id}: ${area.fix}`] : [];
+  });
+
+  if (fixes.length === 0 && input.area === "notes") {
+    fixes = (prior.rounds ?? []).flatMap((round) => (round.score !== null && round.note.trim() ? [round.note.trim()] : []));
+  }
+
+  if (fixes.length === 0) {
+    throw new Error("There is no note to use.");
+  }
+
+  const tailored = [
+    `Summary: ${loaded.summary}`,
+    ...loaded.content.jobs.map((job) => `${job.title}, ${job.company}\n${job.bullets.map((bullet) => `${bullet.id}: ${bullet.text}`).join("\n")}`),
+    `Skills: ${loaded.content.skills.flatMap((group) => group.names).join(", ")}`,
+  ].join("\n\n");
+  const names = loaded.profile.skills.flatMap(skillNames);
+  const masterTexts = loaded.bullets.map((bullet) => bullet.text);
+  const check = summaryCheck(loaded, chosenStrengthNames(loaded.strengths));
+  const detail = input.detail.trim().slice(0, 400);
+  const allowedNumbers = detail ? [...masterTexts, detail] : masterTexts;
+  const ask = [
+    detail ? `The person added this detail for the tailored resume. Use it only where the note asks for a missing fact. Copy any number in it exactly:\n${detail}` : "",
+    fixes.join("\n\n"),
+    "Change this tailored resume only. Rewrite its summary, reorder its bullets, or edit a bullet already listed above. Copy each id exactly and return every listed id, in the order they should appear. Do not add a bullet that is not listed. Do not change the master resume. If a fix needs a fact that is not on this tailored resume and the person did not add it, leave that line unchanged.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  let revision = await reviseTailored(input.writer, masterDocument(loaded), tailored, ask);
+  let summary = acceptedSummary(loaded.summary, revision.summary, allowedNumbers, check);
+  const summaryProblemsLeft = summary === loaded.summary
+    ? summaryProblems(limitSummaryResults(stripUngivenNumbers(normalizeSummary([revision.summary]), allowedNumbers).text), check.companies, check.hints, check.extra)
+    : [];
+
+  if (summary === loaded.summary && summaryProblemsLeft.length > 0) {
+    revision = await reviseTailored(input.writer, masterDocument(loaded), tailored, `${ask}\n\nFix the summary: ${summaryProblemsLeft.join(" ")}`);
+    summary = acceptedSummary(loaded.summary, revision.summary, allowedNumbers, check);
+  }
+  const jobOf = new Map<string, string>();
+  const textById = new Map<string, string>();
+
+  for (const job of loaded.content.jobs) {
+    for (const bullet of job.bullets) {
+      jobOf.set(bullet.id, job.id);
+      textById.set(bullet.id, bullet.text);
+    }
+  }
+
+  function resolveId(id: string, text: string) {
+    if (jobOf.has(id)) {
+      return id;
+    }
+
+    const hay = text.trim().toLowerCase();
+
+    if (hay.length < 24) {
+      return null;
+    }
+
+    const head = hay.slice(0, 48);
+
+    for (const [candidate, body] of textById) {
+      const source = body.toLowerCase();
+
+      if (source.slice(0, 48) === head || source.includes(head) || hay.includes(source.slice(0, 48))) {
+        return candidate;
+      }
+    }
+
+    return null;
+  }
+
+  const orderedResolved = revision.bullets.flatMap((bullet) => {
+    const id = resolveId(bullet.bulletId, bullet.text);
+    return id ? [id] : [];
+  });
+  const returned = new Map<string, string>();
+
+  for (const bullet of revision.bullets) {
+    const id = resolveId(bullet.bulletId, bullet.text);
+
+    if (id && bullet.text.trim()) {
+      returned.set(id, bullet.text);
+    }
+  }
+
+  let content: TailoredContent = {
+    ...loaded.content,
+    jobs: loaded.content.jobs.map((job) => {
+      const currentIds = job.bullets.map((bullet) => bullet.id);
+      const current = new Map(job.bullets.map((bullet) => [bullet.id, bullet]));
+      const orderedIds = orderedResolved.filter((id) => jobOf.get(id) === job.id);
+      const coversAll = currentIds.every((id) => orderedIds.includes(id));
+      const ids = [...new Set(coversAll ? orderedIds : currentIds)];
+      const sources = [...job.bullets.map((bullet) => bullet.sourceText), detail].filter(Boolean);
+
+      return {
+        ...job,
+        bullets: ids.flatMap((id) => {
+          const existing = current.get(id);
+          const nextText = returned.get(id) ?? "";
+
+          if (existing) {
+            if (!nextText.trim() || nextText.trim() === existing.text.trim()) {
+              return [existing];
+            }
+
+            const guarded = guardAdapted(existing.sourceText, nextText, sources, loaded.profile.sourceText, names);
+
+            if (guarded.reverted) {
+              return [existing];
+            }
+
+            return [{ ...existing, text: guarded.text }];
+          }
+
+          return [];
+        }),
+      };
+    }),
+  };
+  const worded = applyTailoredTerms(content, summary, loaded);
+  const today = new Date();
+  const checked = applyWhole(worded.content, worded.summary, loaded, new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())));
+  const before = JSON.stringify({
+    summary: loaded.summary,
+    jobs: loaded.content.jobs.map((job) => job.bullets.map((bullet) => [bullet.id, bullet.text])),
+  });
+  const after = JSON.stringify({
+    summary: checked.summary,
+    jobs: checked.content.jobs.map((job) => job.bullets.map((bullet) => [bullet.id, bullet.text])),
+  });
+
+  if (before === after) {
+    throw new Error("That note did not change this tailored resume. Add a detail if the note asks for a fact you have.");
+  }
+
+  const saved = await admin
+    .from("tailored_resumes")
+    .update({ content: checked.content, summary: checked.summary, updated_at: new Date().toISOString() })
+    .eq("id", input.resumeId)
+    .eq("user_id", input.userId);
+
+  if (saved.error) {
+    throw new Error("The resume could not be saved. Try again.");
+  }
+
+  const nextAreas = { ...stored };
+
+  for (const id of chosen) {
+    const area = storedArea(nextAreas[id]);
+
+    if (area?.fix) {
+      nextAreas[id] = { score: area.score, fix: "" };
+    }
+  }
+
+  const rounds =
+    input.area === "notes"
+      ? (prior.rounds ?? []).map((round) => ({ ...round, note: "" }))
+      : prior.rounds ?? [];
+
+  await admin.from("tailoring_runs").upsert(
+    {
+      user_id: input.userId,
+      tailored_resume_id: input.resumeId,
+      stage: "reviewing",
+      round: rounds.length,
+      area_scores: { rounds, areas: nextAreas },
+      state: "done",
+      detail: "Updated this tailored resume from the score note.",
+      provider: existing.data?.provider ?? "",
+      model: existing.data?.model ?? "",
+    },
+    { onConflict: "tailored_resume_id,stage" },
+  );
 }
 
 function applyWhole(content: TailoredContent, summary: string, loaded: Bundle, today: Date) {
@@ -633,18 +1036,26 @@ function applyWhole(content: TailoredContent, summary: string, loaded: Bundle, t
     coveredMustNames: coveredMust,
     topMustNames: topMust,
     skillNames: loaded.skillNames,
+    softSkillNames: loaded.profile.skills.filter((skill) => isSoftSkill(skill)).map((skill) => skill.capability),
     focusWords: focus,
     mostRecentJobId: content.jobs.find((job) => job.section === "experience")?.id ?? null,
     jobs: loaded.jobs,
     today,
   });
+  const swapped = new Set(checked.synonymIds);
   const jobs = content.jobs.map((job) => ({
     ...job,
     bullets: checked.bullets
       .filter((bullet) => bullet.jobId === job.id)
       .map((bullet) => {
         const original = job.bullets.find((item) => item.id === bullet.id);
-        return original ? { ...original, text: bullet.text } : original;
+
+        if (!original) {
+          return original;
+        }
+
+        const synonym = swapped.has(bullet.id) && bullet.text.trim() !== original.sourceText.trim();
+        return { ...original, text: bullet.text, change: synonym ? "synonym" as const : original.change };
       })
       .filter((bullet): bullet is TailoredBullet => Boolean(bullet)),
   }));
@@ -669,6 +1080,51 @@ async function atsWithShown(input: RunInput, profile: StoredJobProfile, content:
   } catch {
     return literal;
   }
+}
+
+function applyTailoredTerms(content: TailoredContent, summary: string, loaded: Bundle) {
+  const applied = applyAtsWording({
+    skills: loaded.profile.skills,
+    summary,
+    bullets: content.jobs.flatMap((job) => job.bullets.map((bullet) => ({ id: bullet.id, text: bullet.text }))),
+    skillGroups: content.skills,
+    educationText: content.education.flatMap((item) => item.bullets.map((bullet) => bullet.text)).join("\n"),
+    masterText: masterCorpus(loaded),
+  });
+  const textById = new Map(applied.bullets.map((bullet) => [bullet.id, bullet.text]));
+
+  return {
+    summary: applied.summary,
+    content: {
+      ...content,
+      skills: applied.skillGroups,
+      jobs: content.jobs.map((job) => ({
+        ...job,
+        bullets: job.bullets.map((bullet) => {
+          const text = textById.get(bullet.id) ?? bullet.text;
+
+          if (text === bullet.text) {
+            return bullet;
+          }
+
+          return { ...bullet, text, change: bullet.change === "kept" || bullet.change === "synonym" ? ("term" as const) : bullet.change };
+        }),
+      })),
+    },
+  };
+}
+
+function masterCorpus(loaded: Bundle) {
+  return [...loaded.bullets.map((bullet) => bullet.text), ...loaded.skillNames].join("\n");
+}
+
+function tailoredPlain(summary: string, content: TailoredContent) {
+  return [
+    summary,
+    ...content.jobs.flatMap((job) => job.bullets.map((bullet) => bullet.text)),
+    ...content.skills.flatMap((group) => group.names),
+    ...content.education.flatMap((item) => [item.school, item.degree, item.field, ...item.bullets.map((bullet) => bullet.text)]),
+  ].join("\n");
 }
 
 function atsFor(profile: StoredJobProfile, content: TailoredContent, summary: string): AtsResult {
@@ -727,6 +1183,7 @@ function skillGroups(
   skills: ProfileSkill[],
   text: string,
 ) {
+  const relevant = new Set(rankRoleSkills(masterNames, skills, text).map((name) => name.toLowerCase()));
   const allowed = new Map(masterNames.map((name) => [name.toLowerCase(), name]));
   const used = new Set<string>();
   const groups = proposed
@@ -735,7 +1192,7 @@ function skillGroups(
       names: group.names
         .map((name) => allowed.get(name.trim().toLowerCase()))
         .filter((name): name is string => {
-          if (!name || used.has(name.toLowerCase())) {
+          if (!name || used.has(name.toLowerCase()) || !relevant.has(name.toLowerCase())) {
             return false;
           }
 
@@ -750,8 +1207,8 @@ function skillGroups(
     return trimSkills(groups);
   }
 
-  const ranked = [...masterNames].sort((left, right) => skillRank(right, skills, text) - skillRank(left, skills, text));
-  return [{ category: "Skills", names: ranked.slice(0, 25) }];
+  const ranked = rankRoleSkills(masterNames, skills, text);
+  return ranked.length > 0 ? [{ category: "Skills", names: ranked }] : [];
 }
 
 function trimSkills(groups: { category: string; names: string[] }[]) {
@@ -763,64 +1220,6 @@ function trimSkills(groups: { category: string; names: string[] }[]) {
       return { ...group, names };
     })
     .filter((group) => group.names.length > 0);
-}
-
-function skillRank(name: string, skills: ProfileSkill[], text: string) {
-  const needle = name.toLowerCase();
-  const match = skills.find((skill) => skillNames(skill).some((item) => item.toLowerCase() === needle));
-  const requirement = match?.requirement === "must" ? 100 : match?.requirement === "nice" ? 50 : 10;
-  return requirement + (text.toLowerCase().includes(needle) ? 20 : 0);
-}
-
-function fillStrengths(
-  current: TailoredStrength[],
-  bullets: { id: string; text: string; company: string; reason: string; score: number }[],
-) {
-  const chosen = new Set(current.filter((item) => item.chosen).map((item) => item.id));
-  const next = [...current];
-
-  for (const bullet of [...bullets].sort((a, b) => b.score - a.score)) {
-    if ([...next].filter((item) => item.chosen || chosen.has(item.id)).length >= 3 && next.filter((item) => item.chosen).length >= 3) {
-      break;
-    }
-
-    if (next.filter((item) => item.chosen).length >= 3) {
-      break;
-    }
-
-    if (next.some((item) => item.evidence.some((piece) => piece.bulletId === bullet.id))) {
-      const existing = next.find((item) => item.evidence.some((piece) => piece.bulletId === bullet.id));
-
-      if (existing && next.filter((item) => item.chosen).length < 3) {
-        existing.chosen = true;
-      }
-
-      continue;
-    }
-
-    next.push({
-      id: `strength-bullet-${bullet.id}`,
-      name: bullet.text.length > 80 ? `${bullet.text.slice(0, 77).trim()}…` : bullet.text,
-      kind: "bullet",
-      fit: bullet.reason,
-      shownIn: bullet.company,
-      evidence: [{ bulletId: bullet.id, quote: bullet.text }],
-      skills: [],
-      chosen: true,
-    });
-  }
-
-  let kept = 0;
-
-  for (const item of next) {
-    if (item.chosen && kept < 3) {
-      kept += 1;
-    } else {
-      item.chosen = false;
-    }
-  }
-
-  return next;
 }
 
 function removeQuotes(content: TailoredContent, summary: string, quotes: string[], master: string) {
@@ -901,7 +1300,7 @@ async function draftSummary(
 ) {
   try {
     const written = await writeSummary(model, strengths, skills, problem, identity, themes, repair);
-    return written.sentences.map(finishSentence).filter(Boolean).join(" ");
+    return limitSummaryResults(normalizeSummary(written.sentences.map(finishSentence)));
   } catch {
     return "";
   }
@@ -928,7 +1327,10 @@ function masterDocument(loaded: Bundle) {
       return `${job.title}, ${job.company}${job.startDate ? `, ${job.startDate}` : ""}${job.isCurrent ? ", current" : job.endDate ? `, ended ${job.endDate}` : ""}\n${bullets.join("\n")}`;
     }),
     `Skills: ${loaded.skillNames.join(", ")}`,
-    ...loaded.education.map((item) => `Education: ${[item.school, item.degree, item.field].filter(Boolean).join(", ")}`),
+    ...loaded.education.map((item) => {
+      const lines = loaded.bullets.filter((bullet) => bullet.educationId === item.id).map((bullet) => `- ${bullet.text}`);
+      return `Education: ${[item.school, item.degree, item.field].filter(Boolean).join(", ")}${lines.length > 0 ? `\n${lines.join("\n")}` : ""}`;
+    }),
   ].join("\n\n");
 }
 
@@ -937,7 +1339,10 @@ function tailoredDocument(summary: string, content: TailoredContent) {
     `Summary: ${summary}`,
     ...content.jobs.map((job) => `${job.title}, ${job.company}\n${job.bullets.map((bullet) => `- ${bullet.text}`).join("\n")}`),
     `Skills: ${content.skills.flatMap((group) => group.names).join(", ")}`,
-    ...content.education.map((item) => `Education: ${[item.school, item.degree, item.field, item.certifications].filter(Boolean).join(", ")}`),
+    ...content.education.map((item) => {
+      const lines = item.bullets.map((bullet) => `- ${bullet.text}`);
+      return `Education: ${[item.school, item.degree, item.field, item.certifications].filter(Boolean).join(", ")}${lines.length > 0 ? `\n${lines.join("\n")}` : ""}`;
+    }),
   ].join("\n\n");
 }
 
@@ -1021,7 +1426,9 @@ async function loadBundle(admin: ReturnType<typeof createAdminClient>, userId: s
   const jobIds = jobRows.map((job) => job.id);
   const educationIds = (education.data ?? []).map((item) => item.id);
   const [jobBullets, educationBullets] = await Promise.all([
-    jobIds.length === 0 ? Promise.resolve({ data: [] }) : admin.from("bullets").select("id, job_id, text, is_honor, status, accomplishment_types, decisions").in("job_id", jobIds).eq("user_id", userId),
+    jobIds.length === 0
+      ? Promise.resolve({ data: [] })
+      : admin.from("bullets").select("id, job_id, text, is_honor, status, accomplishment_types, decisions, position").in("job_id", jobIds).eq("user_id", userId).order("position"),
     educationIds.length === 0 ? Promise.resolve({ data: [] }) : admin.from("bullets").select("id, education_id, text, is_honor, status, accomplishment_types, decisions").in("education_id", educationIds).eq("user_id", userId),
   ]);
   const bullets = [...(jobBullets.data ?? []), ...(educationBullets.data ?? [])].map(toBullet);
@@ -1064,6 +1471,7 @@ function toBullet(row: {
   status: string | null;
   accomplishment_types: unknown;
   decisions: unknown;
+  position?: number | null;
 }): MasterBullet {
   const decisions = row.decisions && typeof row.decisions === "object" ? (row.decisions as { numbers?: { choice?: string }[] }) : {};
   return {
@@ -1075,6 +1483,7 @@ function toBullet(row: {
     status: row.status === "ready" || row.status === "kept as is" ? row.status : "review",
     accomplishmentTypes: Array.isArray(row.accomplishment_types) ? row.accomplishment_types.map(String) : [],
     estimated: (decisions.numbers ?? []).some((item) => item.choice === "estimate"),
+    position: typeof row.position === "number" ? row.position : 0,
   };
 }
 

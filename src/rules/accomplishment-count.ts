@@ -72,6 +72,11 @@ const RESULT_VERBS = new Set([
   "wrote",
 ]);
 
+export function startsWithResultVerb(text: string) {
+  const first = text.trim().toLowerCase().match(/[a-z][a-z'-]*/)?.[0] ?? "";
+  return RESULT_VERBS.has(first);
+}
+
 export function countOutcomes(text: string) {
   const body = withoutDutyClauses(text);
   let count = 0;

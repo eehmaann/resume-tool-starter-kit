@@ -134,7 +134,7 @@ The master resume holds accomplishment bullets and skills only; summaries and ob
 | Way in | What it does |
 | --- | --- |
 | Upload a resume | PDF, Word, pasted text or a LinkedIn export; jobs, bullets, education, honors and skills are pulled out |
-| Upload other artifacts | Portfolios and work samples; adds skills and any accomplishments not already recorded |
+| Upload other artifacts | Portfolios and work samples are kept with the master resume and are not added to it |
 | Add by hand | Add jobs and bullets directly, talk a bullet through, or brainstorm a whole job |
 
 ### Resume upload
@@ -150,11 +150,9 @@ The master resume holds accomplishment bullets and skills only; summaries and ob
 
 ### Other artifacts
 
-- Each case study is linked to the job it came from. A PDF export is the reliable option when a link can't be read.
-- Skills are **stated** (named in the work) or **inferred** (shown by the work, such as a journey map showing journey mapping).
-- Every inferred skill needs evidence a reader of the artifact could see. Tools count only when named. A level is never inferred.
-- Inferred skills go to the Inferred section, not straight onto the master resume.
-- The agent drafts bullets from the artifact's accomplishments as well as it can, using only details in the artifact. Drafts go to the Inferred section and through the bullet check.
+A portfolio, case study, or project write-up is kept with the master resume. Uploading it does not add jobs, bullets, or skills. The person can remove a kept portfolio. That deletes the stored file. Bullets already added to the master resume stay.
+
+During a fit check, a missing must-have is compared with kept portfolios. When a passage is related, the person gets a draft bullet and the quote it came from. They can edit it. It is added to the master resume only if they choose a job and add it. A PDF export is the reliable option when a link can't be read.
 
 ### Skills list
 
@@ -448,7 +446,7 @@ Adapted versions are saved with that job's tailored resume.
 - About 15–25 skills in 3–5 categories, up to about 30 for technical roles. A bundle counts as one entry. When there are too many, the lowest-scoring skills are dropped first.
 - The agent chooses categories that fit the role and field.
 - Selection and order are based on how provable a skill is in the master resume and how relevant it is to the job.
-- Skills not shown in bullets can be included. Soft skills are allowed, and spoken languages count as soft skills.
+- Skills not shown in bullets can be included. Soft skills and spoken languages belong in this list. They count toward the ATS match from here and do not need a bullet.
 - No proficiency levels or ratings.
 - Basic tools are included only when relevant to the job.
 - Related skills can be bundled, especially when they aren't an exact match, for example "Prototyping (Penpot, Framer)" for a posting that asks for Figma.
@@ -473,7 +471,7 @@ After tailoring, and again after any edit, the agent reads the whole resume for 
 | Number style | "20%"; "$950," "$80K," "$1.2M"; digits for all numbers; \~ for estimates | Corrected automatically and shown |
 | Tense | Present tense for ongoing work in the current job; past tense for completed results and all past jobs | Corrected as a light edit and shown |
 | Claims backed by dates | Summary years can't exceed what the master resume's dates show; level claimed can't exceed the highest level shown | Flags the claim and shows what the dates support |
-| Must-haves visible | Every must-have counted as covered in the fit check appears in the summary, a bullet or skills | Flags any shown only in skills: "Listed, but not shown in a bullet" |
+| Must-haves visible | Every must-have counted as covered in the fit check appears in the summary, a bullet or skills. A soft skill or spoken language may appear only in skills | Flags any other must-have shown only in skills: "Listed, but not shown in a bullet" |
 | Likely problem answered early | At least one of the most recent job's top 2 bullets matches the #1 likely problem or top theme | Suggests a reorder, leaving pinned bullets in place |
 | Keyword balance | Each top must-have skill appears 1–3 times across the resume | 4 or more is flagged as stuffing |
 | Variety | No single accomplishment type in more than half the bullets | Suggests a close-scoring bullet of a different type |
@@ -486,7 +484,7 @@ The agent estimates how well the tailored resume matches a keyword search, with 
 
 - **Literal matches:** the posting's exact skill names from the job profile are searched for in the summary, bullets, skills and education.
 - **Shown as:** an ATS match % for must-haves, plus the number of nice-to-haves found. This is separate from the final score out of 100, which measures how the resume reads to a person.
-- **Same meaning, different words** ("user research" vs. "UX research"): the agent uses the posting's term where it means the same thing, within the adapting rules.
+- **Same meaning, different words** ("user research" vs. "UX research"): the agent uses the posting's term where it means the same thing, within the adapting rules. A soft skill or spoken language is written in the skills list, not forced into a bullet.
 - **Acronyms:** spelled out once with the acronym, such as "Search engine optimization (SEO)," so both forms match.
 - **Not in the master resume:** never added. Listed as a gap with an offer to brainstorm.
 - **Job titles in the experience section never change** to match the posting. The line under the person's name is the exception: it is the job title from the job description, copied exactly.
@@ -544,6 +542,8 @@ The evaluator checks every line of the summary and bullets, and the resume as a 
 **What the user sees**
 
 - One final score out of 100 (the five areas combined, each worth up to 20 points), plus what remains: each open issue with its fix or question, for example "3 of your top bullets have no results. Want to talk them through?"
+- The person can recheck the score. That scores the resume as it is now and does not rewrite the summary or the bullets.
+- The person can use a score note. That changes the tailored resume: its summary, the order of its bullets, or a bullet already on it. It does not change the master resume. If the note asks for a fact that is not on the tailored resume, the person can add that detail. The detail is used only for that change.
 - The user always reviews the resume before it is final, including what changed from the master resume.
 - Any user edit re-runs the truthfulness check and the whole-resume check. Findings are warnings, except that unsupported claims the agent added are still removed.
 
@@ -567,8 +567,8 @@ Rules:
 
 ### When there aren't 3 strong patterns
 
-1. **Patterns first.**
-2. **Then strong bullets:** single strong bullets fill the gaps, each standing as its own strength. For example, 2 patterns plus 1 bullet makes 3.
+1. **Patterns only.** A strength has to show up in more than one bullet. A single accomplishment is not a strength and is not used to fill the count.
+2. **Use what is there.** The summary is written from the patterns that exist, even when there are only one or two.
 3. **Then brainstorming:** the agent lists the strengths the role needs, asks which the user wants to highlight and how they have shown them. This opens the same coaching conversation as brainstorming a job, and anything new goes through the bullet check before it is used.
 
 ### Top of the tailored resume
@@ -579,7 +579,7 @@ The line under the person's name is the job title from the job description, copi
 
 - **Exactly 3 sentences, about 60 words in total,** with no sentence over about 25 words.
 - **Sentence 1 repeats that job title, then says in a plain way why a reader should believe the person can do the job.** General is fine. A cliché is not. Years are included only when the master resume's dates support them, copied exactly, including \~. For example, "Product Designer with 10+ years designing enterprise tools."
-- **Sentence 2 names the three strengths** chosen for this job, the patterns that make the resume a fit. It does not add a fourth or swap in a generic quality.
+- **Sentence 2 describes the chosen patterns** as the pattern that runs through the career. It is plain prose. It does not have to repeat each pattern's label. It does not list tasks, give directions, or announce what the next sentence will say. It does not add a fourth or swap in a generic quality.
 - **Sentence 3 gives one or two results, with their numbers, that fit problems like the one this hire is meant to solve.** Each number is copied exactly from the master resume, with \~ kept for estimates. It never copies the whole bullet. If only one fitting number exists, use one. If none exists, do not invent one.
 - **No new facts and no upgrades:** nothing that isn't in the master resume, and "helped" never becomes "led."
 - **The level matches the evidence:** the summary never claims more seniority than the bullets show.
@@ -596,7 +596,7 @@ The line under the person's name is the job title from the job description, copi
 | Descriptive phrases | "drive cross-functional alignment" | Never copy; say it in the candidate's own terms |
 
 - No phrase of 3 or more words is copied from the posting, except skill names.
-- At most 2–3 skill names in the summary.
+- The summary uses a few skill names, shown through the work. Words that are already in the job title or the chosen patterns are not extra skill names, and the summary is not rejected for how many appear.
 - Keywords come through evidence, not claims: "used Salesforce reporting to cut escalations \~30%" rather than "proficient in Salesforce."
 
 ### No clichés

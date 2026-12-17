@@ -30,7 +30,7 @@ async function UploadReviewContent({ params }: { params: Promise<{ id: string; u
   const [upload, resume] = await Promise.all([
     supabase
       .from("uploads")
-      .select("parsed, parse_status, check_after, master_id")
+      .select("parsed, parse_status, check_after, master_id, kind")
       .eq("id", uploadId)
       .eq("master_id", id)
       .eq("user_id", user.id)
@@ -48,6 +48,17 @@ async function UploadReviewContent({ params }: { params: Promise<{ id: string; u
     return (
       <div className="mx-auto max-w-3xl">
         <p className="text-sm">That upload could not be found.</p>
+        <Link href={backHref} className="mt-3 inline-flex text-sm text-link">
+          Master resume
+        </Link>
+      </div>
+    );
+  }
+
+  if (upload.data.kind === "artifact") {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <p className="text-sm">This portfolio is kept. It is not part of the master resume.</p>
         <Link href={backHref} className="mt-3 inline-flex text-sm text-link">
           Master resume
         </Link>
