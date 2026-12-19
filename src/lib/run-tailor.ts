@@ -12,7 +12,7 @@ import {
 } from "@/agent/tailor";
 import { describeProviderFailure, type ProviderFailure } from "@/agent/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { StoredJobProfile } from "@/lib/job-data";
+import { fillApplicationTitle, type StoredJobProfile } from "@/lib/job-data";
 import type {
   AtsResult,
   RemainingItem,
@@ -1422,6 +1422,9 @@ async function loadBundle(admin: ReturnType<typeof createAdminClient>, userId: s
     return null;
   }
 
+  const stored = toProfile(profile.data);
+  stored.title = await fillApplicationTitle(admin, userId, stored);
+
   const jobRows = jobs.data ?? [];
   const jobIds = jobRows.map((job) => job.id);
   const educationIds = (education.data ?? []).map((item) => item.id);
@@ -1434,7 +1437,7 @@ async function loadBundle(admin: ReturnType<typeof createAdminClient>, userId: s
   const bullets = [...(jobBullets.data ?? []), ...(educationBullets.data ?? [])].map(toBullet);
 
   return {
-    profile: toProfile(profile.data),
+    profile: stored,
     jobs: jobRows.map((job) => ({
       id: job.id,
       company: job.company ?? "",

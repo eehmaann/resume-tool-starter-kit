@@ -2,6 +2,7 @@ import "server-only";
 
 import { isMissingTable } from "@/lib/database-setup";
 import { createClient } from "@/lib/supabase/server";
+import { fillApplicationTitle } from "@/lib/job-data";
 import { readContent, readStrengths, repairContent } from "@/lib/run-tailor";
 import type { RemainingItem, RunScores, RunState, TailoredContent, TailoredStrength } from "@/lib/tailor-types";
 import { isApplicationStatus, type ApplicationStatus } from "@/rules/tracking";
@@ -56,9 +57,17 @@ export async function loadTailored(userId: string, resumeId: string) {
   const [runs, master, profile] = await Promise.all([
     supabase.from("tailoring_runs").select("stage, state, detail, round, area_scores, model, provider").eq("tailored_resume_id", resumeId).eq("user_id", userId),
     supabase.from("master_resumes").select("name").eq("id", resume.data.master_id).eq("user_id", userId).maybeSingle(),
-    supabase.from("job_profiles").select("title, company, req_number").eq("id", resume.data.job_profile_id).eq("user_id", userId).maybeSingle(),
+    supabase.from("job_profiles").select("id, master_id, purpose, title, company, req_number").eq("id", resume.data.job_profile_id).eq("user_id", userId).maybeSingle(),
   ]);
   const errorRun = (runs.data ?? []).find((run) => run.stage === "error" && run.state === "error");
+  const title = profile.data
+    ? await fillApplicationTitle(supabase, userId, {
+        id: profile.data.id,
+        masterId: profile.data.master_id,
+        purpose: profile.data.purpose ?? "application",
+        title: profile.data.title ?? "",
+      })
+    : "";
 
   return {
     setup: false,
@@ -71,7 +80,7 @@ export async function loadTailored(userId: string, resumeId: string) {
       masterId: resume.data.master_id,
       masterName: master.data?.name ?? "Master resume",
       profileId: resume.data.job_profile_id,
-      title: profile.data?.title ?? "",
+      title,
       company: profile.data?.company ?? "",
       summary: resume.data.summary ?? "",
       strengths: readStrengths(resume.data.strengths),

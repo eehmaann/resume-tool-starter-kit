@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isMissingTable } from "@/lib/database-setup";
+import { fillApplicationTitle } from "@/lib/job-data";
 import { createClient } from "@/lib/supabase/server";
 import type { ApplicationStatus } from "@/rules/tracking";
 import { isApplicationStatus } from "@/rules/tracking";
@@ -39,9 +40,20 @@ export async function loadApplications(userId: string) {
 
   const profileIds = [...new Set((resumes.data ?? []).map((row) => row.job_profile_id).filter(Boolean))];
   const profiles = profileIds.length
-    ? await supabase.from("job_profiles").select("id, company, title, req_number").eq("user_id", userId).in("id", profileIds)
+    ? await supabase.from("job_profiles").select("id, master_id, purpose, company, title, req_number").eq("user_id", userId).in("id", profileIds)
     : { data: [] };
-  const byProfile = new Map((profiles.data ?? []).map((profile) => [profile.id, profile]));
+  const filled = await Promise.all(
+    (profiles.data ?? []).map(async (profile) => ({
+      ...profile,
+      title: await fillApplicationTitle(supabase, userId, {
+        id: profile.id,
+        masterId: profile.master_id,
+        purpose: profile.purpose ?? "application",
+        title: profile.title ?? "",
+      }),
+    })),
+  );
+  const byProfile = new Map(filled.map((profile) => [profile.id, profile]));
 
   return {
     missing: false,

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { AskJobTitle } from "@/components/ask-job-title";
 import { TailoredEditor } from "@/components/tailored-editor";
 import { getSignedInUser } from "@/lib/auth";
 import { tailoredSetupMessage } from "@/lib/database-setup";
@@ -66,6 +67,8 @@ async function ResumeContent({
   );
 
   return (
+    <>
+      {record.title ? null : <AskJobTitle profileId={record.profileId} resumeId={record.id} />}
     <TailoredEditor
       resumeId={record.id}
       status={record.status}
@@ -113,5 +116,6 @@ async function ResumeContent({
       reqNumber={record.reqNumber}
       masterName={record.masterName}
     />
+    </>
   );
 }

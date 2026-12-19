@@ -332,9 +332,9 @@ describe("summary rules", () => {
       { posting: "Product Designer for the platform", skills: ["Figma"] },
     );
 
-    expect(summary).not.toMatch(/named next|same kind of work|the pattern through the career/i);
-    expect(summarySentences(summary)[0]).toBe("Product Designer with a record of 3 options for handling import errors.");
-    expect(summarySentences(summary)[1]).toMatch(/the work keeps coming back to/i);
+    expect(summary).not.toMatch(/named next|same kind of work|the pattern through the career|through-line|with a record of|keeps coming back/i);
+    expect(summarySentences(summary)[0]).toBe("Product Designer whose work centers on 3 options for handling import errors.");
+    expect(summarySentences(summary)[1]).toMatch(/show up across the work/i);
     expect(summaryProblems(summary, ["Read AI"], [], {
       targetTitle: "Product Designer",
       strengthNames: [
@@ -391,7 +391,7 @@ describe("summary rules", () => {
   it("accepts a plain form of the pattern in sentence 2", () => {
     const summary = [
       "Product Designer who ships tools other teams adopt.",
-      "The work keeps coming back to framing problems from the root and enabling other people.",
+      "Framing problems from the root and enabling other people show up across the work.",
       "A shared system cut setup time by 75%.",
     ].join(" ");
 
@@ -402,7 +402,7 @@ describe("summary rules", () => {
 
     const research = [
       "Product Designer who ships tools other teams adopt.",
-      "The work keeps coming back to mixed methods and component libraries.",
+      "Mixed methods and component libraries show up across the work.",
       "A shared system cut setup time by 75%.",
     ].join(" ");
 
@@ -415,7 +415,7 @@ describe("summary rules", () => {
   it("does not reject sentence 2 for leaving out a pattern label", () => {
     const summary = [
       "Product Designer who ships tools other teams adopt.",
-      "The work keeps coming back to component libraries.",
+      "Component libraries show up across the work.",
       "A shared system cut setup time by 75%.",
     ].join(" ");
 
@@ -428,7 +428,7 @@ describe("summary rules", () => {
   it("does not reject a summary for the skill names in the title and the patterns", () => {
     const summary = [
       "Product Designer who ships tools other teams adopt.",
-      "The work keeps coming back to AI-built products, research, and system building.",
+      "AI-built products, research, and system building show up across the work.",
       "A shared system cut setup time by 75%.",
     ].join(" ");
 
@@ -453,7 +453,7 @@ describe("summary rules", () => {
   it("does not require a general word such as fluency in sentence 2", () => {
     const summary = [
       "Product Designer who ships tools other teams adopt.",
-      "The work keeps coming back to component libraries and mixed methods.",
+      "Component libraries and mixed methods show up across the work.",
       "A shared system cut setup time by 75%.",
     ].join(" ");
 
@@ -463,10 +463,51 @@ describe("summary rules", () => {
     })).toEqual([]);
   });
 
+  it("rejects a summary that opens by describing the resume", () => {
+    const summary = [
+      "The kind of work this resume shows is hands-on design of AI-assisted products.",
+      "Component libraries and mixed methods show up across the work.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(summary, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["component libraries", "mixed methods"],
+    })).toContain("Say what the work is. Do not use a stock opening.");
+  });
+
+  it("does not cut a result sentence off at a dangling word", () => {
+    const summary = [
+      "Product Designer who ships tools other teams adopt.",
+      "Component libraries and mixed methods show up across the work.",
+      "Built a design system of 130 WCAG 2.2-compliant components that 3 products adopted in 12 weeks.",
+    ].join(" ");
+    const limited = limitSummaryResults(summary);
+
+    expect(summarySentences(limited)[2]).not.toMatch(/\bthat\.$/);
+    expect(summaryProblems(limited, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["component libraries", "mixed methods"],
+    })).toContain("Sentence 3 uses at most two results.");
+  });
+
+  it("rejects a summary that narrates the career instead of stating the work", () => {
+    const summary = [
+      "Product Designer whose career runs from research to shipped tools.",
+      "The through-line is component libraries and mixed methods.",
+      "A shared system cut setup time by 75%.",
+    ].join(" ");
+
+    expect(summaryProblems(summary, [], [], {
+      targetTitle: "Product Designer",
+      strengthNames: ["component libraries", "mixed methods"],
+    })).toContain("Say what the work is. Do not use a stock opening.");
+  });
+
   it("keeps a new opening when the last sentence has no number", () => {
     const summary = [
       "Product Designer who ships tools other teams adopt.",
-      "The work keeps coming back to component libraries and mixed methods.",
+      "Component libraries and mixed methods show up across the work.",
       "The team adopted the system.",
     ].join(" ");
     const next = ensureResultSentence(summary, ["A shared system cut setup time by 75%."], []);

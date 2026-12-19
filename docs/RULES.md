@@ -487,7 +487,7 @@ The agent estimates how well the tailored resume matches a keyword search, with 
 - **Same meaning, different words** ("user research" vs. "UX research"): the agent uses the posting's term where it means the same thing, within the adapting rules. A soft skill or spoken language is written in the skills list, not forced into a bullet.
 - **Acronyms:** spelled out once with the acronym, such as "Search engine optimization (SEO)," so both forms match.
 - **Not in the master resume:** never added. Listed as a gap with an offer to brainstorm.
-- **Job titles in the experience section never change** to match the posting. The line under the person's name is the exception: it is the job title from the job description, copied exactly.
+- **Job titles in the experience section never change** to match the posting. The line under the person's name is the exception: it is the job title from the job description, copied exactly. If the posting has no title, use the master resume's target title. If that is missing too, ask.
 - **No stuffing:** the 1–3 uses per skill limit still applies, and no hidden text.
 - **Runs inside the evaluation rounds,** which work toward 80%. If it can't be reached because the missing skills aren't in the master resume, the user sees the match % and the missing skills under what remains.
 
@@ -573,13 +573,14 @@ Rules:
 
 ### Top of the tailored resume
 
-The line under the person's name is the job title from the job description, copied exactly. It is not rewritten, shortened, or swapped for a title from the master resume.
+The line under the person's name is the job title from the job description, copied exactly. It is not rewritten or shortened. If the posting has no title, use the master resume's target title. If that is missing too, ask. Experience job titles still never change to match the posting.
 
 ### Summary rules
 
 - **Exactly 3 sentences, about 60 words in total,** with no sentence over about 25 words.
-- **Sentence 1 repeats that job title, then says in a plain way why a reader should believe the person can do the job.** General is fine. A cliché is not. Years are included only when the master resume's dates support them, copied exactly, including \~. For example, "Product Designer with 10+ years designing enterprise tools."
-- **Sentence 2 describes the chosen patterns** as the pattern that runs through the career. It is plain prose. It does not have to repeat each pattern's label. It does not list tasks, give directions, or announce what the next sentence will say. It does not add a fourth or swap in a generic quality.
+- **The summary is written in the voice of a professional resume writer:** confident, specific, and plain. It states the work. It does not narrate the career, name a through-line, or announce what the next sentence will say.
+- **Sentence 1 starts with that job title, then says why a reader should believe the person can do the job.** It does not describe the resume or say what kind of work the resume shows. General is fine. A cliché is not. Years are included only when the master resume's dates support them, copied exactly, including \~. For example, "Product Designer with 10+ years designing enterprise tools."
+- **Sentence 2 describes the chosen patterns** as the work that shows up again and again. It is plain prose. It does not have to repeat each pattern's label. It does not list tasks, give directions, or announce what the next sentence will say. It does not add a fourth or swap in a generic quality.
 - **Sentence 3 gives one or two results, with their numbers, that fit problems like the one this hire is meant to solve.** Each number is copied exactly from the master resume, with \~ kept for estimates. It never copies the whole bullet. If only one fitting number exists, use one. If none exists, do not invent one.
 - **No new facts and no upgrades:** nothing that isn't in the master resume, and "helped" never becomes "led."
 - **The level matches the evidence:** the summary never claims more seniority than the bullets show.

@@ -9,6 +9,7 @@ import { getSignedInUser } from "@/lib/auth";
 import { isMissingTable, jobProfilesSetupMessage } from "@/lib/database-setup";
 import { postingFromForm } from "@/lib/prepare-posting";
 import { createClient } from "@/lib/supabase/server";
+import { resolveJobTitle } from "@/rules/job-title";
 import { classifyPosting, type PostingRead } from "@/rules/read-posting";
 
 export type CreateState = {
@@ -34,7 +35,7 @@ export async function checkFit(_previous: CreateState | null, formData: FormData
     resumeName: String(formData.get("resumeName") ?? ""),
   };
   const supabase = await createClient();
-  const owned = await supabase.from("master_resumes").select("id").eq("id", masterId).eq("user_id", user.id).maybeSingle();
+  const owned = await supabase.from("master_resumes").select("id, target_name").eq("id", masterId).eq("user_id", user.id).maybeSingle();
 
   if (!owned.data) {
     return { ...base, error: "Choose a master resume." };
@@ -63,6 +64,7 @@ export async function checkFit(_previous: CreateState | null, formData: FormData
   try {
     const analyzed = await analyzePosting(user.id, posting.text);
     const research = await researchCompany(user.id, analyzed.company, analyzed.about || posting.text.slice(0, 1500));
+    const title = resolveJobTitle(analyzed.title, typeof owned.data.target_name === "string" ? owned.data.target_name : "");
     const inserted = await supabase
       .from("job_profiles")
       .insert({
@@ -73,7 +75,7 @@ export async function checkFit(_previous: CreateState | null, formData: FormData
         source_text: posting.text,
         read_status: posting.status,
         company: analyzed.company,
-        title: analyzed.title,
+        title,
         req_number: base.reqNumber?.trim() ?? "",
         name: base.resumeName?.trim() ?? "",
         skills: analyzed.skills,
@@ -106,6 +108,40 @@ export async function checkFit(_previous: CreateState | null, formData: FormData
   }
 
   redirect(`/resumes/create/${profileId}`);
+}
+
+export async function saveJobTitle(_previous: { error?: string } | null, formData: FormData) {
+  const user = await requireUser();
+  const profileId = String(formData.get("profileId") ?? "");
+  const resumeId = String(formData.get("resumeId") ?? "");
+  const title = String(formData.get("title") ?? "").trim();
+  const supabase = await createClient();
+
+  if (!title) {
+    return { error: "Enter the job title." };
+  }
+
+  const updated = await supabase
+    .from("job_profiles")
+    .update({ title, updated_at: new Date().toISOString() })
+    .eq("id", profileId)
+    .eq("user_id", user.id)
+    .eq("purpose", "application");
+
+  if (updated.error) {
+    return { error: "The job title could not be saved. Try again." };
+  }
+
+  revalidatePath(`/resumes/create/${profileId}`);
+  revalidatePath(`/resumes/create/${profileId}/fit`);
+  revalidatePath("/resumes");
+
+  if (resumeId) {
+    revalidatePath(`/resumes/${resumeId}`);
+    revalidatePath(`/resumes/${resumeId}/strengths`);
+  }
+
+  return {};
 }
 
 export async function chooseCompany(_previous: { error?: string } | null, formData: FormData) {

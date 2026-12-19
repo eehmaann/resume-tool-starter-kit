@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { chooseCompany, skipCompanyResearch } from "@/app/(app)/resumes/actions";
+import { AskJobTitle } from "@/components/ask-job-title";
 import { Button, buttonClassName } from "@/components/ui/button";
 import type { CompanyCandidate, CompanyFact, LikelyProblem, ProfileLevel, ProfileSkill, ProfileTheme } from "@/rules/job-profile";
 
@@ -44,6 +45,7 @@ export function JobProfileView({ profile }: { profile: ShownProfile }) {
         {profile.reqNumber ? ` Req # ${profile.reqNumber}.` : ""}
         {profile.name ? ` Resume name: ${profile.name}.` : ""}
       </p>
+      {profile.title ? null : <AskJobTitle profileId={profile.id} />}
       <section className="rounded-xl border border-line bg-surface p-4 text-sm shadow-sm">
         <h2 className="text-base font-semibold">Level</h2>
         <p className="mt-2">
@@ -157,9 +159,11 @@ export function JobProfileView({ profile }: { profile: ShownProfile }) {
         <input type="hidden" name="profileId" value={profile.id} />
       </form>
       <div className="flex flex-wrap gap-2">
-        <Link href={`/resumes/create/${profile.id}/fit`} className={buttonClassName()}>
-          Continue to the fit check
-        </Link>
+        {profile.title ? (
+          <Link href={`/resumes/create/${profile.id}/fit`} className={buttonClassName()}>
+            Continue to the fit check
+          </Link>
+        ) : null}
         <Link href="/resumes" className={buttonClassName("secondary")}>
           Back to tailored resumes
         </Link>

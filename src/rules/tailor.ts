@@ -1060,7 +1060,7 @@ export function summaryProblems(summary: string, companies: string[], identityHi
     problems.push("Do not open with an employer, and do not use I.");
   }
 
-  if (/\b(?:named next|strengths named|as follows|same kind of work|the pattern through the career)\b/i.test(summary)) {
+  if (/\b(?:named next|strengths named|as follows|same kind of work|the pattern through the career|through-line|whose career|keeps coming back|with a record of|career runs|this resume shows|kind of work)\b/i.test(summary)) {
     problems.push("Say what the work is. Do not use a stock opening.");
   }
 
@@ -1075,6 +1075,10 @@ export function summaryProblems(summary: string, companies: string[], identityHi
       problems.push("Sentence 3 gives one or two results, with numbers copied from the master resume.");
     } else if (metrics > 2) {
       problems.push("Sentence 3 uses at most two results.");
+    }
+
+    if (/\b(?:that|which|who|whose|and|or|with|for|to|of)\.$/i.test(sentences[2] ?? "")) {
+      problems.push("Sentence 3 is a complete result, not a cut-off line.");
     }
   }
 
@@ -1130,12 +1134,20 @@ export function limitResultSentence(sentence: string) {
   const thirdStart = spans[2]?.start ?? sentence.length;
   const between = sentence.slice(secondEnd, thirdStart);
   const boundary = Math.max(between.lastIndexOf(","), between.search(/\s+and\s+/i));
-  let kept = boundary >= 0 ? sentence.slice(0, secondEnd + boundary) : sentence.slice(0, thirdStart);
+  if (boundary < 0) {
+    return sentence;
+  }
+
+  let kept = sentence.slice(0, secondEnd + boundary);
 
   kept = kept.replace(/[\s,;:]+$/, "").replace(/\s+\b(?:and|or|with|for|across|over|including|by)\s*$/i, "").trim();
 
   if (!/[.!?]$/.test(kept)) {
     kept = `${kept}.`;
+  }
+
+  if (/\b(?:that|which|who|whose|and|or|with|for|to|of)\.$/i.test(kept)) {
+    return sentence;
   }
 
   return metricCount(kept) >= 1 && metricCount(kept) <= 2 ? kept : sentence;
@@ -1213,10 +1225,11 @@ export function fallbackSummary(title: string, labels: string[], sources: string
   }
 
   const listed = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]}, and ${names[2]}`;
+  const opening = listed.charAt(0).toUpperCase() + listed.slice(1);
   const summary = [
-    `${identity} with a record of ${names[0]}.`,
-    `The work keeps coming back to ${listed}.`,
-    result,
+    `${identity} whose work centers on ${names[0]}.`,
+    names.length === 1 ? `${opening} shows up across the work.` : `${opening} show up across the work.`,
+    result.endsWith(".") ? result : `${result}.`,
   ].join(" ");
   const problems = summaryProblems(summary, companies, [], {
     ...extra,

@@ -257,8 +257,13 @@ export async function rewriteSummary(_previous: { error?: string } | null, formD
   const sources = jobs.flatMap((job) => (job.bullets ?? []).map((bullet) => bullet.sourceText || bullet.text || ""));
 
   try {
+    const identity = profile.profile.title.trim();
+
+    if (!identity) {
+      return { error: "This job description has no title, and this master resume has no target title. Add the job title, then rewrite the summary." };
+    }
+
     const model = await getModel(user.id, "writer");
-    const identity = profile.profile.title || "the kind of work this resume shows";
     const themes = [...profile.profile.themes]
       .sort((a, b) => b.weight - a.weight)
       .slice(0, 3)

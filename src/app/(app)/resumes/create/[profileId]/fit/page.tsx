@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { AskJobTitle } from "@/components/ask-job-title";
 import { FitCheck } from "@/components/fit-check";
 import { getSignedInUser } from "@/lib/auth";
 import { suggestPortfolio } from "@/lib/portfolio-suggestions";
@@ -51,6 +52,10 @@ async function FitContent({ params }: { params: Promise<{ profileId: string }> }
   );
 
   const profile = loaded.profile;
+
+  if (!profile.title.trim()) {
+    return <AskJobTitle profileId={profile.id} />;
+  }
 
   return (
     <FitCheck

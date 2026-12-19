@@ -1,7 +1,9 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isMissingColumn, isMissingTable } from "@/lib/database-setup";
 import { createClient } from "@/lib/supabase/server";
+import { resolveJobTitle } from "@/rules/job-title";
 import type { GapItem } from "@/components/master/gaps-section";
 import {
   likelyGaps,
@@ -101,7 +103,40 @@ export async function loadJobProfile(userId: string, profileId: string) {
     return { profile: null, setup: isMissingTable(row.error) || isMissingColumn(row.error) };
   }
 
-  return { profile: row.data ? toProfile(row.data) : null, setup: false };
+  const profile = row.data ? toProfile(row.data) : null;
+
+  if (profile) {
+    profile.title = await fillApplicationTitle(supabase, userId, profile);
+  }
+
+  return { profile, setup: false };
+}
+
+export async function fillApplicationTitle(
+  supabase: SupabaseClient,
+  userId: string,
+  profile: { id: string; masterId: string; purpose: string; title: string },
+) {
+  const current = profile.title.trim();
+
+  if (profile.purpose !== "application" || current) {
+    return current;
+  }
+
+  const master = await supabase.from("master_resumes").select("target_name").eq("id", profile.masterId).eq("user_id", userId).maybeSingle();
+  const title = resolveJobTitle("", typeof master.data?.target_name === "string" ? master.data.target_name : "");
+
+  if (!title) {
+    return "";
+  }
+
+  await supabase
+    .from("job_profiles")
+    .update({ title, updated_at: new Date().toISOString() })
+    .eq("id", profile.id)
+    .eq("user_id", userId);
+
+  return title;
 }
 
 export async function loadTargetExamples(userId: string, masterId: string) {

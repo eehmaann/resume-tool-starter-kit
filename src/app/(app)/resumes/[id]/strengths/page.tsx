@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { AskJobTitle } from "@/components/ask-job-title";
 import { ChooseStrengths } from "@/components/choose-strengths";
 import { getSignedInUser } from "@/lib/auth";
 import { tailoredSetupMessage } from "@/lib/database-setup";
@@ -43,15 +44,18 @@ async function StrengthsContent({ params }: { params: Promise<{ id: string }> })
   const patterns = storedPatterns.length > 0 ? storedPatterns : resumePatterns(record.content.jobs);
 
   return (
-    <ChooseStrengths
-      resumeId={record.id}
-      heading={heading}
-      summary={record.summary}
-      strengths={patterns}
-      droppedAccomplishments={record.strengths.length - acrossBullets.length}
-      droppedVague={acrossBullets.length - storedPatterns.length}
-      missing={record.content.missingStrengths}
-      canRewrite={record.runState === "done" || record.runState === "stopped"}
-    />
+    <>
+      {record.title ? null : <AskJobTitle profileId={record.profileId} resumeId={record.id} />}
+      <ChooseStrengths
+        resumeId={record.id}
+        heading={heading}
+        summary={record.summary}
+        strengths={patterns}
+        droppedAccomplishments={record.strengths.length - acrossBullets.length}
+        droppedVague={acrossBullets.length - storedPatterns.length}
+        missing={record.content.missingStrengths}
+        canRewrite={Boolean(record.title) && (record.runState === "done" || record.runState === "stopped")}
+      />
+    </>
   );
 }
