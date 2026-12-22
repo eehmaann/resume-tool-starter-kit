@@ -112,58 +112,60 @@ function SkillRow({
   const nextState = skill.state === "shown" ? "listed not yet shown" : "shown";
 
   return (
-    <li className="rounded-lg border border-line p-3">
+    <li className="border-b border-line py-2">
       {editing ? (
         <form action={action} className="flex flex-col gap-2">
           <input type="hidden" name="masterId" value={resumeId} />
           <input type="hidden" name="skillId" value={skill.id} />
           <TextField label="Skill" name="name" defaultValue={skill.name} error={state?.fieldErrors?.name} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="sm" disabled={pending}>
               Save
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </div>
         </form>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">{skill.name}</span>
-          <form action={moveSkill}>
-            <input type="hidden" name="masterId" value={resumeId} />
-            <input type="hidden" name="skillId" value={skill.id} />
-            <input type="hidden" name="direction" value="up" />
-            <Button type="submit" variant="secondary" disabled={index === 0}>
-              Move up
+        <div>
+          <p className="text-sm font-medium">{skill.name}</p>
+          <div className="mt-0.5 flex flex-wrap items-center">
+            <form action={moveSkill}>
+              <input type="hidden" name="masterId" value={resumeId} />
+              <input type="hidden" name="skillId" value={skill.id} />
+              <input type="hidden" name="direction" value="up" />
+              <Button type="submit" variant="ghost" size="sm" disabled={index === 0}>
+                Move up
+              </Button>
+            </form>
+            <form action={moveSkill}>
+              <input type="hidden" name="masterId" value={resumeId} />
+              <input type="hidden" name="skillId" value={skill.id} />
+              <input type="hidden" name="direction" value="down" />
+              <Button type="submit" variant="ghost" size="sm" disabled={index === count - 1}>
+                Move down
+              </Button>
+            </form>
+            <form action={setSkillState}>
+              <input type="hidden" name="masterId" value={resumeId} />
+              <input type="hidden" name="skillId" value={skill.id} />
+              <input type="hidden" name="state" value={nextState} />
+              <Button type="submit" variant="ghost" size="sm">
+                {skill.state === "shown" ? "Hide from resumes" : "Show on resumes"}
+              </Button>
+            </form>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+              Rename
             </Button>
-          </form>
-          <form action={moveSkill}>
-            <input type="hidden" name="masterId" value={resumeId} />
-            <input type="hidden" name="skillId" value={skill.id} />
-            <input type="hidden" name="direction" value="down" />
-            <Button type="submit" variant="secondary" disabled={index === count - 1}>
-              Move down
-            </Button>
-          </form>
-          <form action={setSkillState}>
-            <input type="hidden" name="masterId" value={resumeId} />
-            <input type="hidden" name="skillId" value={skill.id} />
-            <input type="hidden" name="state" value={nextState} />
-            <Button type="submit" variant="secondary">
-              {skill.state === "shown" ? "Hide from resumes" : "Show on resumes"}
-            </Button>
-          </form>
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            Rename
-          </Button>
-          <form action={deleteSkill}>
-            <input type="hidden" name="masterId" value={resumeId} />
-            <input type="hidden" name="skillId" value={skill.id} />
-            <Button type="submit" variant="danger" aria-label={`Remove ${skill.name}`}>
-              Remove
-            </Button>
-          </form>
+            <form action={deleteSkill}>
+              <input type="hidden" name="masterId" value={resumeId} />
+              <input type="hidden" name="skillId" value={skill.id} />
+              <Button type="submit" variant="ghost" size="sm" className="text-danger hover:text-danger" aria-label={`Remove ${skill.name}`}>
+                Remove
+              </Button>
+            </form>
+          </div>
         </div>
       )}
     </li>

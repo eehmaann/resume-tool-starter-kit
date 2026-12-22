@@ -88,11 +88,11 @@ function PortfolioDraft({
         </select>
         <div className="flex flex-wrap gap-2">
           {item.id ? (
-            <Button type="submit" formAction={save} variant="secondary">
+            <Button type="submit" formAction={save} variant="ghost" size="sm">
               Save draft
             </Button>
           ) : null}
-          <Button type="submit">Add to master resume</Button>
+          <Button type="submit" size="sm">Add to master resume</Button>
         </div>
       </form>
       {message ? <p className="mt-2 text-muted">{message}</p> : null}

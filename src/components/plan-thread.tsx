@@ -56,7 +56,7 @@ export function PlanThread({
                     <input type="hidden" name="doneWhen" value={idea.doneWhen} />
                     <p className="font-medium">{idea.title}</p>
                     <PlanFields where={idea.where} make={idea.make} byWhen={idea.byWhen} doneWhen={idea.doneWhen} />
-                    <Button type="submit" variant="secondary" className="mt-2">Add to plan</Button>
+                    <Button type="submit" variant="ghost" size="sm" className="mt-2">Add to plan</Button>
                   </form>
                 ))}
                 {message.alreadyHave ? (
@@ -65,7 +65,7 @@ export function PlanThread({
                     <input type="hidden" name="masterId" value={masterId} />
                     <input type="hidden" name="content" value={previousPersonText(thread, index)} />
                     <p className="text-sm">That sounds like experience you already have. It will wait in Inferred until you add it to a job.</p>
-                    <Button type="submit" className="mt-2">Add to master resume</Button>
+                    <Button type="submit" size="sm" className="mt-2">Add to master resume</Button>
                   </form>
                 ) : null}
               </div>
@@ -109,7 +109,7 @@ export function PlanThread({
                 ) : (
                   <div className="mt-2">
                     <p className="text-note-ink">Needs details: where, what you will make, and by when.</p>
-                    <button type="button" className={`${buttonClassName("secondary")} mt-2`} onClick={() => setDetailsFor(detailsFor === item.id ? null : item.id)}>
+                    <button type="button" className={`${buttonClassName("ghost", false, "sm")} mt-2`} onClick={() => setDetailsFor(detailsFor === item.id ? null : item.id)}>
                       Work out details
                     </button>
                     {detailsFor === item.id ? (
@@ -120,7 +120,7 @@ export function PlanThread({
                         <Field name="make" label="What you will make" defaultValue={item.make} />
                         <Field name="byWhen" label="By when" defaultValue={item.byWhen} />
                         <Field name="doneWhen" label="Done when" defaultValue={item.doneWhen} />
-                        <Button type="submit">Save details</Button>
+                        <Button type="submit" size="sm">Save details</Button>
                       </form>
                     ) : null}
                   </div>

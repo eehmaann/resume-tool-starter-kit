@@ -6,7 +6,7 @@ alwaysApply: true
 # Stack
 
 - Next.js (App Router) with TypeScript in strict mode
-- Tailwind CSS, with shared components in `src/components/ui/` (no component library yet; the design system comes later)
+- Tailwind CSS, with shared components in `src/components/ui/`. The look is the Understudy design system (Debut) in `src/app/globals.css`
 - Supabase: Postgres, Auth, Storage. Row-level security on every table, limited to the owner's `user_id`
 - AI is provider-agnostic: the Vercel AI SDK (`ai` package) and its provider packages, called only from server code. Each person picks their own provider, model and API key in AI settings (`/account/ai`). There is no app-wide AI key or model.
 - API keys are stored in Supabase Vault and decrypted only on the server. Never return a saved key to the browser or write it to logs.

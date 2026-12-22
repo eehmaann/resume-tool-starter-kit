@@ -70,17 +70,17 @@ export function JobCard({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" aria-expanded={bulletsOpen} onClick={() => setBulletsOpen((open) => !open)}>
+          <Button type="button" variant="ghost" size="sm" aria-expanded={bulletsOpen} onClick={() => setBulletsOpen((open) => !open)}>
             {bulletLabel}
           </Button>
-          <Button type="button" variant="secondary" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
+          <Button type="button" variant="ghost" size="sm" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
             {detailsOpen ? "Hide details" : "Edit job"}
           </Button>
           <form action={moveJob}>
             <input type="hidden" name="masterId" value={resume.id} />
             <input type="hidden" name="jobId" value={job.id} />
             <input type="hidden" name="direction" value="up" />
-            <Button type="submit" variant="secondary" disabled={jobIndex === 0}>
+            <Button type="submit" variant="ghost" size="sm" disabled={jobIndex === 0}>
               Move up
             </Button>
           </form>
@@ -88,7 +88,7 @@ export function JobCard({
             <input type="hidden" name="masterId" value={resume.id} />
             <input type="hidden" name="jobId" value={job.id} />
             <input type="hidden" name="direction" value="down" />
-            <Button type="submit" variant="secondary" disabled={jobIndex === jobCount - 1}>
+            <Button type="submit" variant="ghost" size="sm" disabled={jobIndex === jobCount - 1}>
               Move down
             </Button>
           </form>
@@ -205,7 +205,7 @@ function JobForm({
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save changes"}
           </Button>
-          <Button type="button" variant="danger" onClick={onRemove}>
+          <Button type="button" variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={onRemove}>
             Remove job
           </Button>
         </div>
@@ -301,10 +301,10 @@ export function BulletRow({
             </label>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="sm" disabled={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </div>
@@ -319,7 +319,7 @@ export function BulletRow({
               <input type="hidden" name="masterId" value={masterId} />
               <input type="hidden" name="bulletId" value={bullet.id} />
               <input type="hidden" name="direction" value="up" />
-              <Button type="submit" variant="secondary" disabled={index === 0}>
+              <Button type="submit" variant="ghost" size="sm" disabled={index === 0}>
                 Move up
               </Button>
             </form>
@@ -327,14 +327,14 @@ export function BulletRow({
               <input type="hidden" name="masterId" value={masterId} />
               <input type="hidden" name="bulletId" value={bullet.id} />
               <input type="hidden" name="direction" value="down" />
-              <Button type="submit" variant="secondary" disabled={index === count - 1}>
+              <Button type="submit" variant="ghost" size="sm" disabled={index === count - 1}>
                 Move down
               </Button>
             </form>
-            <Button variant="secondary" onClick={() => setEditing(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
               Edit
             </Button>
-            <Button variant="danger" onClick={() => setRemoveOpen(true)}>
+            <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => setRemoveOpen(true)}>
               Remove
             </Button>
           </div>

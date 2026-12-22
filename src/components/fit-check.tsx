@@ -263,7 +263,7 @@ function GoodBody({
                 {row.postingWords ? ` "${row.postingWords}"` : ""}
                 {again ? ` Also a recurring gap: asked for in ${again.count} of your ${again.total} job descriptions.` : ""}
               </p>
-              <Link href={`${masterHref}#add-a-job`} className={`${buttonClassName("secondary")} mt-2`}>
+              <Link href={`${masterHref}#add-a-job`} className={`${buttonClassName("ghost", false, "sm")} mt-2`}>
                 Add experience
               </Link>
             </li>

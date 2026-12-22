@@ -30,13 +30,13 @@ export function StandoutSection({
               <p className="mt-1 text-muted">Recorded for {item.affected} of {item.total} tailored resumes.</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {item.kind === "no-result" ? (
-                  <Link href={`/master/talk/${item.bulletId}`} className={buttonClassName("secondary")}>Talk it through</Link>
+                  <Link href={`/master/talk/${item.bulletId}`} className={buttonClassName("ghost", false, "sm")}>Talk it through</Link>
                 ) : hasModel ? (
                   <form action={draftAction}>
                     <input type="hidden" name="bulletId" value={item.bulletId} />
                     <input type="hidden" name="theme" value={item.theme} />
                     <input type="hidden" name="suggestionId" value={item.id} />
-                    <Button type="submit" variant="secondary" disabled={pending}>
+                    <Button type="submit" variant="ghost" size="sm" disabled={pending}>
                       {item.kind === "unstated" ? "Make it clearer" : "Want to see one?"}
                     </Button>
                   </form>
@@ -46,7 +46,7 @@ export function StandoutSection({
                 <form action={declineSuggestion}>
                   <input type="hidden" name="suggestionId" value={item.id} />
                   <input type="hidden" name="masterId" value={resumeId} />
-                  <Button type="submit" variant="secondary">Not now</Button>
+                  <Button type="submit" variant="ghost" size="sm">Not now</Button>
                 </form>
               </div>
               {draft?.suggestionId === item.id && draft.text ? (
@@ -57,7 +57,7 @@ export function StandoutSection({
                   <input type="hidden" name="wording" value={draft.text} />
                   <p>{draft.text}</p>
                   <p className="mt-1 text-muted">Nothing changes until you accept. The accepted version is checked like any other bullet.</p>
-                  <Button type="submit" className="mt-2">Use this version</Button>
+                  <Button type="submit" size="sm" className="mt-2">Use this version</Button>
                 </form>
               ) : null}
               {draft?.suggestionId === item.id && draft.error ? <p className="mt-2 text-danger">{draft.error}</p> : null}

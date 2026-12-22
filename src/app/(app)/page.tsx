@@ -132,8 +132,8 @@ async function HomeContent() {
                   {ideas > 0 ? ` · Plan in progress · ${ideas} ${ideas === 1 ? "idea" : "ideas"} saved` : ""}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <a href={`/master${defaultMaster ? `/${defaultMaster}` : ""}#add-a-job`} className={buttonClassName("secondary")}>Add experience</a>
-                  <Link href={`/plans/${encodeURIComponent(gap.label)}`} className={buttonClassName("secondary")}>
+                  <a href={`/master${defaultMaster ? `/${defaultMaster}` : ""}#add-a-job`} className={buttonClassName("ghost", false, "sm")}>Add experience</a>
+                  <Link href={`/plans/${encodeURIComponent(gap.label)}`} className={buttonClassName("ghost", false, "sm")}>
                     {ideas > 0 ? "Continue plan" : "Form plan"}
                   </Link>
                 </div>

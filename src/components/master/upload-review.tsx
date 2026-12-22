@@ -213,10 +213,10 @@ export function UploadReview({
                 ))}
               </ol>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button type="button" variant="secondary" onClick={() => updateJob(job.id, { splitConfirmed: true })}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => updateJob(job.id, { splitConfirmed: true })}>
                   Looks right
                 </Button>
-                <Button type="button" variant="secondary" onClick={() => updateJob(job.id, { splitConfirmed: false })}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => updateJob(job.id, { splitConfirmed: false })}>
                   Change the split
                 </Button>
               </div>

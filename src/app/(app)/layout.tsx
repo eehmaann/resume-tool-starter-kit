@@ -34,7 +34,7 @@ function ShellFallback() {
   return (
     <>
       <header className="border-b border-line bg-surface">
-        <div className="flex h-16 items-center px-6 text-sm font-semibold text-ink">CBI</div>
+        <div className="flex h-16 items-center px-6 font-serif text-xl text-ink">CBI</div>
       </header>
       <main className="px-6 py-8">
         <p role="status" className="text-sm text-muted">

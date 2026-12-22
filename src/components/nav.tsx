@@ -25,7 +25,7 @@ export function Nav({ initials }: { initials: string }) {
       <div className="flex h-16 items-center gap-6 px-6">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ink"
+          className="inline-flex min-h-11 items-center font-serif text-xl text-ink"
         >
           CBI
         </Link>
@@ -38,11 +38,11 @@ export function Nav({ initials }: { initials: string }) {
                 key={link.href}
                 href={link.href}
                 aria-current={current ? "page" : undefined}
-                className="inline-flex min-h-11 items-center px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="inline-flex min-h-11 items-center px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <span
                   className={
-                    current ? "border-b-2 border-ink pb-0.5" : "text-muted"
+                    current ? "border-b-2 border-gold pb-0.5" : "text-muted"
                   }
                 >
                   {link.label}
@@ -54,13 +54,13 @@ export function Nav({ initials }: { initials: string }) {
         <Link
           href="/account"
           aria-current={isCurrent(pathname, "/account") ? "page" : undefined}
-          className="ml-auto inline-flex min-h-11 items-center gap-2 px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="ml-auto inline-flex min-h-11 items-center gap-2 px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span
             aria-hidden="true"
             className={
               initials
-                ? "inline-flex size-8 items-center justify-center rounded-full bg-ink text-xs font-medium text-white"
+                ? "inline-flex size-8 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground"
                 : "size-8 rounded-full border border-line bg-page"
             }
           >
@@ -69,7 +69,7 @@ export function Nav({ initials }: { initials: string }) {
           <span
             className={
               isCurrent(pathname, "/account")
-                ? "border-b-2 border-ink pb-0.5"
+                ? "border-b-2 border-gold pb-0.5"
                 : undefined
             }
           >

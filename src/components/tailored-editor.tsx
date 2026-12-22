@@ -412,12 +412,12 @@ export function TailoredEditor({
                 <p className="text-muted">{bullet.job}</p>
                 {originals[bullet.id] ? <p className="mt-1">{bullet.sourceText}</p> : <p className="mt-1">{current.bullets[bullet.id] ?? bullet.text}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <button type="button" className={buttonClassName("secondary")} onClick={() => setOriginals({ ...originals, [bullet.id]: !originals[bullet.id] })}>
+                  <button type="button" className={buttonClassName("ghost", false, "sm")} onClick={() => setOriginals({ ...originals, [bullet.id]: !originals[bullet.id] })}>
                     {originals[bullet.id] ? "Show current" : "Show original"}
                   </button>
                   <button
                     type="button"
-                    className={buttonClassName("secondary")}
+                    className={buttonClassName("ghost", false, "sm")}
                     onClick={() => {
                       setEditing(true);
                       setDraft({ ...current, bullets: { ...current.bullets, [bullet.id]: bullet.sourceText } });
@@ -464,7 +464,7 @@ function ScoreNoteButton({ label, pendingLabel }: { label: string; pendingLabel:
   const status = useFormStatus();
 
   return (
-    <button type="submit" className={buttonClassName("secondary")} disabled={status.pending}>
+    <button type="submit" className={buttonClassName(label === "Use this" ? "ghost" : "secondary", false, label === "Use this" ? "sm" : "md")} disabled={status.pending}>
       {status.pending ? pendingLabel : label}
     </button>
   );

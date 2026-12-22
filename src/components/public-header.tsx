@@ -12,13 +12,13 @@ export function PublicHeader() {
       <div className="flex h-16 items-center justify-between px-6">
         <Link
           href="/signin"
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="inline-flex min-h-11 items-center font-serif text-xl text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           CBI
         </Link>
         <Link
           href={onSignUp ? "/signin" : "/signup"}
-          className="inline-flex min-h-11 items-center text-sm text-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="inline-flex min-h-11 items-center text-sm text-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {onSignUp ? "Sign in" : "Create account"}
         </Link>

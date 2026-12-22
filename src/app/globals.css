@@ -1,25 +1,80 @@
 @import "tailwindcss";
 
-@theme {
-  --color-page: #f3f4f6;
-  --color-surface: #ffffff;
-  --color-ink: #111827;
-  --color-muted: #6b7280;
-  --color-line: #e5e7eb;
-  --color-link: #1d4ed8;
-  --color-danger: #dc2626;
-  --color-good-bg: #f0fdf4;
-  --color-good-ink: #166534;
-  --color-good-line: #bbf7d0;
-  --color-note-bg: #fffbeb;
-  --color-note-ink: #92400e;
-  --color-note-line: #fde68a;
-  --color-info-bg: #eff6ff;
-  --color-info-ink: #1e3a8a;
-  --color-info-line: #bfdbfe;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+/* Debut, the Understudy design system. Light "matinee" playbill.
+   https://github.com/eehmaann/understudy */
+
+:root {
+  color-scheme: light;
+  --background: hsl(42 45% 95%);
+  --foreground: hsl(345 28% 9%);
+  --card: hsl(42 55% 98%);
+  --primary: hsl(350 72% 38%);
+  --primary-foreground: hsl(42 60% 97%);
+  --secondary: hsl(40 38% 88%);
+  --muted: hsl(40 28% 90%);
+  --muted-foreground: hsl(25 15% 35%);
+  --gold: hsl(36 75% 30%);
+  --spotlight: hsl(44 95% 80%);
+  --destructive: hsl(12 85% 40%);
+  --border: hsl(38 30% 78%);
+  --ring: hsl(38 80% 42%);
+  --good-bg: hsl(140 28% 93%);
+  --good-ink: hsl(150 36% 22%);
+  --good-line: hsl(140 22% 74%);
+  --note-bg: hsl(42 70% 91%);
+  --note-ink: hsl(30 42% 22%);
+  --note-line: hsl(40 48% 68%);
+  --info-bg: hsl(40 40% 91%);
+  --info-ink: hsl(345 28% 18%);
+  --info-line: hsl(38 30% 74%);
+  --radius: 0.375rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-bodoni), "Bodoni Moda", ui-serif, Georgia, serif;
+  --color-page: var(--background);
+  --color-surface: var(--card);
+  --color-ink: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-line: var(--border);
+  --color-link: var(--gold);
+  --color-danger: var(--destructive);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-gold: var(--gold);
+  --color-spotlight: var(--spotlight);
+  --color-ring: var(--ring);
+  --color-good-bg: var(--good-bg);
+  --color-good-ink: var(--good-ink);
+  --color-good-line: var(--good-line);
+  --color-note-bg: var(--note-bg);
+  --color-note-ink: var(--note-ink);
+  --color-note-line: var(--note-line);
+  --color-info-bg: var(--info-bg);
+  --color-info-ink: var(--info-ink);
+  --color-info-line: var(--info-line);
+  --radius-sm: calc(var(--radius) * 0.67);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.33);
+  --radius-xl: calc(var(--radius) * 1.67);
+  --shadow-ember: 0 12px 32px -14px color-mix(in oklab, var(--primary) 75%, transparent);
+}
+
+@layer base {
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--gold) 45%, transparent);
+    color: var(--foreground);
+  }
 }
 
 dialog::backdrop {
-  background: rgb(17 24 39 / 0.45);
+  background: color-mix(in oklab, var(--foreground) 45%, transparent);
 }

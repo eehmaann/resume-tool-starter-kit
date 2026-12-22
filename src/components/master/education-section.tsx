@@ -105,7 +105,7 @@ function EducationRow({
           <input type="hidden" name="masterId" value={resume.id} />
           <input type="hidden" name="educationId" value={item.id} />
           <input type="hidden" name="direction" value="up" />
-          <Button type="submit" variant="secondary" disabled={index === 0}>
+          <Button type="submit" variant="ghost" size="sm" disabled={index === 0}>
             Move up
           </Button>
         </form>
@@ -113,7 +113,7 @@ function EducationRow({
           <input type="hidden" name="masterId" value={resume.id} />
           <input type="hidden" name="educationId" value={item.id} />
           <input type="hidden" name="direction" value="down" />
-          <Button type="submit" variant="secondary" disabled={index === count - 1}>
+          <Button type="submit" variant="ghost" size="sm" disabled={index === count - 1}>
             Move down
           </Button>
         </form>
@@ -127,10 +127,10 @@ function EducationRow({
           <TextField label="Field" name="field" defaultValue={item.field} />
           <TextField label="Certifications" name="certifications" defaultValue={item.certifications} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="sm" disabled={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </div>
@@ -141,7 +141,7 @@ function EducationRow({
           <p className="text-sm text-muted">
             {[item.degree, item.field, item.certifications].filter(Boolean).join(" · ") || "No details yet"}
           </p>
-          <Button variant="secondary" className="mt-3" onClick={() => setEditing(true)}>
+          <Button variant="ghost" size="sm" className="mt-1" onClick={() => setEditing(true)}>
             Edit
           </Button>
         </div>
@@ -174,7 +174,7 @@ function EducationRow({
           </Button>
         </form>
       ) : (
-        <Button variant="danger" className="mt-4" onClick={() => setRemoveOpen(true)}>
+        <Button variant="ghost" size="sm" className="mt-2 text-danger hover:text-danger" onClick={() => setRemoveOpen(true)}>
           Remove education
         </Button>
       )}

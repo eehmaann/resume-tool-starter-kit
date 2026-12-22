@@ -7,7 +7,7 @@ import { applicationStatuses, type ApplicationStatus } from "@/rules/tracking";
 const tone: Record<ApplicationStatus, string> = {
   "Not applied yet": "bg-page text-ink",
   Applied: "bg-info-bg text-info-ink",
-  Interviewing: "bg-violet-50 text-violet-800",
+  Interviewing: "bg-spotlight text-ink",
   Offer: "bg-good-bg text-good-ink",
   Rejected: "bg-note-bg text-note-ink",
   Withdrawn: "bg-page text-muted",

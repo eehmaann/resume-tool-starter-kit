@@ -329,7 +329,7 @@ function KeptPortfolio({
   return (
     <li className="flex items-center justify-between gap-3">
       <span>{item.fileName}</span>
-      <Button variant="danger" onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="sm" className="text-danger hover:text-danger" onClick={() => setOpen(true)}>
         Remove
       </Button>
       <Dialog open={open} title={`Remove ${item.fileName}?`} onClose={() => setOpen(false)}>

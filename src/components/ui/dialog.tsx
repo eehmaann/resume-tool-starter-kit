@@ -37,10 +37,10 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="w-[min(32rem,calc(100%-2rem))] rounded-xl border border-line bg-surface p-6 text-ink shadow-lg"
+      className="w-[min(32rem,calc(100%-2rem))] rounded-xl border border-line bg-surface p-6 text-ink shadow-ember"
       onClose={onClose}
     >
-      <h2 id={titleId} className="text-xl font-semibold tracking-tight">
+      <h2 id={titleId} className="font-serif text-xl tracking-tight">
         {title}
       </h2>
       <div className="mt-3">{children}</div>

@@ -32,7 +32,7 @@ export function RepeatPrompt({
           <input type="hidden" name="bulletId" value={prompt.bulletId} />
           <input type="hidden" name="otherId" value={prompt.otherId} />
           <input type="hidden" name="choice" value="same" />
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="ghost" size="sm">
             Same, merge them
           </Button>
         </form>
@@ -41,7 +41,7 @@ export function RepeatPrompt({
           <input type="hidden" name="bulletId" value={prompt.bulletId} />
           <input type="hidden" name="otherId" value={prompt.otherId} />
           <input type="hidden" name="choice" value="different" />
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="ghost" size="sm">
             Different, keep both
           </Button>
         </form>

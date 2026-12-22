@@ -59,7 +59,7 @@ export function TalkThrough({
                       <form action={useTalkVersion} className="mt-3">
                         <input type="hidden" name="bulletId" value={bulletId} />
                         <input type="hidden" name="text" value={draft.text} />
-                        <Button type="submit" variant="secondary">
+                        <Button type="submit" variant="ghost" size="sm">
                           Use this version
                         </Button>
                       </form>

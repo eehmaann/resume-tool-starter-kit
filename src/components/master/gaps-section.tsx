@@ -29,10 +29,10 @@ export function GapsSection({
                 {gap.kind === "likely" ? "Likely gap" : "Recurring gap"}. {gap.detail}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <a href="#add-a-job" className={buttonClassName("secondary")}>
+                <a href="#add-a-job" className={buttonClassName("ghost", false, "sm")}>
                   Add experience
                 </a>
-                <Link href={`/plans/${encodeURIComponent(gap.label)}`} className={buttonClassName("secondary")}>
+                <Link href={`/plans/${encodeURIComponent(gap.label)}`} className={buttonClassName("ghost", false, "sm")}>
                   Form plan
                 </Link>
               </div>

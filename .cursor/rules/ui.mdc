@@ -6,7 +6,7 @@ alwaysApply: false
 
 # UI rules
 
-Match the mockup screenshot for the screen in `docs/mockups/`. The look is a neutral wireframe; keep colours and type in Tailwind theme tokens so the design system can replace them later.
+Match the mockup screenshot for the screen in `docs/mockups/` for layout. The look is the Understudy design system (Debut): ivory paper, crimson, gold, Bodoni Moda for titles, and DM Sans for text. Keep colours and type in the Tailwind theme tokens in `src/app/globals.css`.
 
 ## Layout
 

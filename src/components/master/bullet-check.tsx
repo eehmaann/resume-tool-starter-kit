@@ -103,7 +103,7 @@ export function BulletCheck({
                     <input type="hidden" name="bulletId" value={bullet.id} />
                     <input type="hidden" name="numberRaw" value={issue.numberRaw} />
                     <input type="hidden" name="choice" value="exact" />
-                    <Button type="submit" variant="secondary">
+                    <Button type="submit" variant="ghost" size="sm">
                       Exact
                     </Button>
                   </form>
@@ -111,7 +111,7 @@ export function BulletCheck({
                     <input type="hidden" name="bulletId" value={bullet.id} />
                     <input type="hidden" name="numberRaw" value={issue.numberRaw} />
                     <input type="hidden" name="choice" value="estimate" />
-                    <Button type="submit">
+                    <Button type="submit" variant="ghost" size="sm">
                       Estimate (shows as ~{issue.numberRaw})
                     </Button>
                   </form>
@@ -120,7 +120,7 @@ export function BulletCheck({
             {check.issues.some((issue) => issue.code === "out-of-scale") ? (
               <form action={acceptScale}>
                 <input type="hidden" name="bulletId" value={bullet.id} />
-                <Button type="submit" variant="secondary">
+                <Button type="submit" variant="ghost" size="sm">
                   This number is right
                 </Button>
               </form>
@@ -134,17 +134,17 @@ export function BulletCheck({
         <form action={action}>
           <input type="hidden" name="bulletId" value={bullet.id} />
           <input type="hidden" name="masterId" value={masterId} />
-          <Button type="submit" variant="secondary" disabled={pending}>
+          <Button type="submit" variant="ghost" size="sm" disabled={pending}>
             {pending ? "Checking…" : "Check"}
           </Button>
         </form>
         {hasModel ? (
-          <Link href={`/master/talk/${bullet.id}`} className={buttonClassName("secondary")}>
+          <Link href={`/master/talk/${bullet.id}`} className={buttonClassName("ghost", false, "sm")}>
             Talk it through
           </Link>
         ) : (
           <>
-            <Button variant="secondary" disabled>
+            <Button variant="ghost" size="sm" disabled>
               Talk it through
             </Button>
             <Link href="/account/ai" className="inline-flex min-h-11 items-center text-sm text-link">
@@ -152,13 +152,13 @@ export function BulletCheck({
             </Link>
           </>
         )}
-        <Button variant="secondary" disabled>
+        <Button variant="ghost" size="sm" disabled>
           Brainstorm
         </Button>
         {questions.length > 0 && check?.status !== "kept as is" ? (
           <form action={keepBullet}>
             <input type="hidden" name="bulletId" value={bullet.id} />
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="ghost" size="sm">
               Keep as is
             </Button>
           </form>
