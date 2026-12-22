@@ -152,9 +152,6 @@ export function BulletCheck({
             </Link>
           </>
         )}
-        <Button variant="ghost" size="sm" disabled>
-          Brainstorm
-        </Button>
         {questions.length > 0 && check?.status !== "kept as is" ? (
           <form action={keepBullet}>
             <input type="hidden" name="bulletId" value={bullet.id} />

@@ -7,7 +7,7 @@ Desktop only. Sample data is the fictional Jordan Alvarez resume in `docs/sample
 ## What it does
 
 - **Master resume.** Add jobs, bullets, education, and skills by hand or from an upload. One master resume is the default. The nav label for this page is **Background**.
-- **Bullet check and Talk it through.** Rules with a clear right answer run in code. The model is used only for judgment. **Brainstorm** is visible and not built yet.
+- **Bullet check, Talk it through, and Brainstorm.** Rules with a clear right answer run in code. The model is used only for judgment. Talk it through coaches one bullet. Brainstorm talks through a whole job and offers draft bullets. A draft is added only when the person chooses it.
 - **Uploads.** A resume upload waits for review before anything is saved. A portfolio is kept as a document. Draft bullets from it appear on the fit check and reach the master resume only after the person adds them.
 - **Job description and fit check.** Paste, upload, or give a link. The fit check is Great fit, Good fit, or Weaker fit. The line under the person's name is the job title from the posting. If the posting has no title, the resume uses the master resume's target title. If that is missing too, the app asks for a title.
 - **Tailoring.** The agent picks and orders bullets, writes a three-sentence summary from the chosen patterns, and records each stage. The master resume is not changed.
@@ -45,5 +45,4 @@ The app is at `http://localhost:3000`. `npm test` runs the rule checks. `npm run
 
 ## Still open
 
-- Brainstorm.
 - Phone layouts.

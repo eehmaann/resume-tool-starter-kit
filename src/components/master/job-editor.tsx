@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useActionState } from "react";
 import {
@@ -13,7 +14,7 @@ import {
 import { BulletCheck } from "@/components/master/bullet-check";
 import { RemoveJobDialog } from "@/components/master/remove-job-dialog";
 import { RepeatPrompt } from "@/components/master/repeat-prompt";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/text-field";
 import { formatJobDates, toMonthInput } from "@/lib/master-rules";
 import { jobKinds, type Bullet, type Job, type ResumeSummary } from "@/lib/master-types";
@@ -76,6 +77,20 @@ export function JobCard({
           <Button type="button" variant="ghost" size="sm" aria-expanded={detailsOpen} onClick={() => setDetailsOpen((open) => !open)}>
             {detailsOpen ? "Hide details" : "Edit job"}
           </Button>
+          {hasModel ? (
+            <Link href={`/master/brainstorm/${job.id}`} className={buttonClassName("ghost", false, "sm")}>
+              Brainstorm
+            </Link>
+          ) : (
+            <>
+              <Button type="button" variant="ghost" size="sm" disabled>
+                Brainstorm
+              </Button>
+              <Link href="/account/ai" className="inline-flex items-center text-xs text-link">
+                AI settings
+              </Link>
+            </>
+          )}
           <form action={moveJob}>
             <input type="hidden" name="masterId" value={resume.id} />
             <input type="hidden" name="jobId" value={job.id} />
