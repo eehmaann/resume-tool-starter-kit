@@ -165,16 +165,14 @@ export function covered(name: string, resumeSkills: string[], bullets: string[])
 }
 
 export function keepFacts(facts: CompanyFact[], sources: { url: string; date: string }[]) {
-  return facts.filter((fact) => {
+  return facts.flatMap((fact) => {
     const source = sources.find((item) => normalizeUrl(item.url) === normalizeUrl(fact.source));
-    const date = fact.date.trim();
 
-    if (!fact.text.trim() || !source || !date) {
-      return false;
+    if (!fact.text.trim() || !source) {
+      return [];
     }
 
-    const found = source.date.trim();
-    return found === date || found.includes(date);
+    return [{ ...fact, date: source.date.trim() }];
   });
 }
 

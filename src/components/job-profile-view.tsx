@@ -136,18 +136,22 @@ export function JobProfileView({ profile }: { profile: ShownProfile }) {
                     {fact.sourceTitle || fact.source}
                   </a>
                   {" · "}
-                  {fact.date}
+                  {fact.date.trim() || "date unknown"}
                 </p>
               </li>
             ))}
           </ul>
         ) : null}
-        {research.status === "skipped" && !profile.company ? (
+        {research.status === "skipped" || research.status === "error" ? (
           <form action={action} className="mt-3 flex flex-col gap-2">
-            <label className="flex flex-col gap-1.5">
-              <span className="font-medium">Add the company name</span>
-              <input name="company" className="min-h-11 rounded-lg border border-line px-3 text-sm" />
-            </label>
+            {profile.company ? (
+              <input type="hidden" name="company" value={profile.company} />
+            ) : (
+              <label className="flex flex-col gap-1.5">
+                <span className="font-medium">Add the company name</span>
+                <input name="company" className="min-h-11 rounded-lg border border-line px-3 text-sm" />
+              </label>
+            )}
             <input type="hidden" name="profileId" value={profile.id} />
             <Button type="submit" variant="secondary">
               Look up this company

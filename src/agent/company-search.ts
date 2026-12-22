@@ -1,14 +1,12 @@
 import "server-only";
 
+import { lookup } from "node:dns/promises";
 import { generateText, type ToolSet } from "ai";
 import type { LanguageModel } from "ai";
+import { collectHits, dedupeHits, type SearchHit } from "@/rules/search-hits";
+import { htmlToText, isBlockedHost, isPublicPostingUrl } from "@/rules/read-posting";
 
-export type SearchHit = {
-  url: string;
-  title: string;
-  snippet: string;
-  date: string;
-};
+export type { SearchHit };
 
 const skippedNote =
   "Company research was skipped. This model can't search, and no search service is saved in AI settings. The fit check will say so.";
@@ -23,16 +21,16 @@ export async function searchCompany(
     const hits = await searchWithProvider(model, tools, query);
 
     if (hits.length > 0) {
-      return { hits, note: null as string | null };
+      return { hits: await fillMissingSnippets(hits), note: null as string | null };
     }
   }
 
   if (searchKey?.provider === "tavily") {
-    return { hits: await searchTavily(searchKey.key, query), note: null as string | null };
+    return { hits: await fillMissingSnippets(await searchTavily(searchKey.key, query)), note: null as string | null };
   }
 
   if (searchKey?.provider === "brave") {
-    return { hits: await searchBrave(searchKey.key, query), note: null as string | null };
+    return { hits: await fillMissingSnippets(await searchBrave(searchKey.key, query)), note: null as string | null };
   }
 
   return { hits: [] as SearchHit[], note: skippedNote };
@@ -50,7 +48,8 @@ async function searchWithProvider(model: LanguageModel, tools: ToolSet, query: s
     const hits: SearchHit[] = [];
     collectHits(result.steps, hits);
     collectHits(result.content, hits);
-    return dedupe(hits);
+    collectHits("sources" in result ? result.sources : [], hits);
+    return dedupeHits(hits);
   } catch {
     return [];
   }
@@ -69,7 +68,7 @@ async function searchTavily(key: string, query: string) {
   }
 
   const body = (await response.json()) as { results?: { url?: string; title?: string; content?: string; published_date?: string }[] };
-  return dedupe(
+  return dedupeHits(
     (body.results ?? []).map((item) => ({
       url: item.url ?? "",
       title: item.title ?? "",
@@ -93,7 +92,7 @@ async function searchBrave(key: string, query: string) {
     web?: { results?: { url?: string; title?: string; description?: string; age?: string }[] };
   };
 
-  return dedupe(
+  return dedupeHits(
     (body.web?.results ?? []).map((item) => ({
       url: item.url ?? "",
       title: item.title ?? "",
@@ -103,48 +102,69 @@ async function searchBrave(key: string, query: string) {
   );
 }
 
-function collectHits(value: unknown, hits: SearchHit[]) {
-  if (!value || typeof value !== "object") {
-    return;
-  }
+async function fillMissingSnippets(hits: SearchHit[]) {
+  return Promise.all(
+    hits.map(async (hit) => {
+      if (hit.snippet.trim()) {
+        return hit;
+      }
 
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      collectHits(item, hits);
-    }
-    return;
-  }
-
-  const record = value as Record<string, unknown>;
-  const url = stringField(record, "url") || stringField(record, "link");
-
-  if (url.startsWith("http")) {
-    hits.push({
-      url,
-      title: stringField(record, "title") || url,
-      snippet: stringField(record, "snippet") || stringField(record, "content") || stringField(record, "description"),
-      date: stringField(record, "date") || stringField(record, "published_date") || stringField(record, "age"),
-    });
-  }
-
-  for (const child of Object.values(record)) {
-    collectHits(child, hits);
-  }
+      const snippet = await readPublicPage(hit.url);
+      return snippet ? { ...hit, snippet } : hit;
+    }),
+  );
 }
 
-function stringField(record: Record<string, unknown>, key: string) {
-  const value = record[key];
-  return typeof value === "string" ? value : "";
+async function readPublicPage(value: string) {
+  if (!isPublicPostingUrl(value)) {
+    return "";
+  }
+
+  let current = new URL(value);
+
+  try {
+    for (let hop = 0; hop < 4; hop += 1) {
+      if (await resolvesToPrivate(current.hostname)) {
+        return "";
+      }
+
+      const response = await fetch(current, {
+        redirect: "manual",
+        headers: { "User-Agent": "ResumeTool/1.0" },
+        signal: AbortSignal.timeout(8_000),
+      });
+      const location = response.headers.get("location");
+
+      if (location && response.status >= 300 && response.status < 400) {
+        current = new URL(location, current);
+        if (!isPublicPostingUrl(current.toString())) {
+          return "";
+        }
+        continue;
+      }
+
+      if (!response.ok) {
+        return "";
+      }
+
+      return htmlToText(await response.text()).slice(0, 1_200);
+    }
+  } catch {
+    return "";
+  }
+
+  return "";
 }
 
-function dedupe(hits: SearchHit[]) {
-  const seen = new Set<string>();
-  return hits.filter((hit) => {
-    if (!hit.url.startsWith("http") || seen.has(hit.url)) {
-      return false;
-    }
-
-    seen.add(hit.url);
+async function resolvesToPrivate(hostname: string) {
+  if (isBlockedHost(hostname)) {
     return true;
-  });
+  }
+
+  try {
+    const addresses = await lookup(hostname, { all: true });
+    return addresses.some((item) => isBlockedHost(item.address));
+  } catch {
+    return true;
+  }
 }

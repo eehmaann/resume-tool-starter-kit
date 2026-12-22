@@ -145,14 +145,14 @@ describe("job profile weights and targets", () => {
     expect(suggestion).toMatchObject({ id: "product", name: "Product design" });
   });
 
-  it("keeps a company fact only when its source was retrieved and it has a date", () => {
+  it("keeps a sourced company fact and uses the retrieved date, or leaves the date empty", () => {
     const facts = keepFacts(
       [
         {
           text: "Northgate Bank serves consumers in the Northeast.",
           source: "https://northgate.example/about",
           sourceTitle: "About",
-          date: "2026-11-02",
+          date: "a date the model wrote",
         },
         {
           text: "A fact from a page the search did not return.",
@@ -162,15 +162,30 @@ describe("job profile weights and targets", () => {
         },
         {
           text: "A sourced fact with no date.",
-          source: "https://northgate.example/about",
-          sourceTitle: "About",
-          date: "",
+          source: "https://northgate.example/careers",
+          sourceTitle: "Careers",
+          date: "2026-11-02",
         },
       ],
-      [{ url: "https://northgate.example/about", date: "2026-11-02" }],
+      [
+        { url: "https://northgate.example/about", date: "2026-11-02" },
+        { url: "https://northgate.example/careers", date: "" },
+      ],
     );
 
-    expect(facts).toHaveLength(1);
-    expect(facts[0]?.source).toBe("https://northgate.example/about");
+    expect(facts).toEqual([
+      {
+        text: "Northgate Bank serves consumers in the Northeast.",
+        source: "https://northgate.example/about",
+        sourceTitle: "About",
+        date: "2026-11-02",
+      },
+      {
+        text: "A sourced fact with no date.",
+        source: "https://northgate.example/careers",
+        sourceTitle: "Careers",
+        date: "",
+      },
+    ]);
   });
 });

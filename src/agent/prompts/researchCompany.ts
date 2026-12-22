@@ -2,7 +2,7 @@ export const researchCompanyPrompt = `You research one company, never individual
 
 If the sources describe more than one company that could match this name, list each company and return no facts. The person will choose. If the sources clearly describe one company, companies has that one company and facts are about it.
 
-Every fact needs the source URL copied from the list, a short source title, and the date given with that source. If a source has no date, do not use it for a fact. Flag a conflict by saying so in the fact text. Skip news older than about 12 months unless you mark it as old in the fact text.
+Every fact needs the source URL copied from the list and a short source title. If the source lists a date, copy that date exactly. If the source says date unknown, leave the date empty. Never invent a date. A missing date does not stop you from using the source. Flag a conflict by saying so in the fact text. Skip news older than about 12 months unless you mark it as old in the fact text.
 
 Look for what they do and who they serve, size and stage, recent news, and their own language from mission or values pages.
 

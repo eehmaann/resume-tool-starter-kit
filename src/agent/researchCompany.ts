@@ -37,12 +37,12 @@ export async function researchCompany(userId: string, company: string, clues: st
         status: "skipped",
         facts: [],
         companies: [],
-        note: found.note ?? "I couldn't find dated sources for this company, so company research was skipped.",
+        note: found.note ?? "I couldn't find pages for this company, so company research was skipped.",
       };
     }
 
     const sources = found.hits
-      .map((hit) => `${hit.url} | ${hit.title} | ${hit.date || "no date"} | ${hit.snippet}`)
+      .map((hit) => `${hit.url} | ${hit.title} | ${hit.date || "date unknown"} | ${hit.snippet}`)
       .join("\n");
     const result = await generateText({
       model: writer.model,
@@ -74,7 +74,7 @@ export async function researchCompany(userId: string, company: string, clues: st
         status: "skipped",
         facts: [],
         companies,
-        note: "I found pages about this company, but none had a source and a date I could keep.",
+        note: "I found pages about this company, but none had a source I could keep.",
       };
     }
 

@@ -344,7 +344,7 @@ Items near the top of a list count more. A theme that appears in both responsibi
 - **Confirm the right company** using details from the posting; if unsure, ask the user.
 - **No company name** (common with recruiters): research is skipped and the user is told; the analysis still runs.
 - **Looks up:** what they do and who they serve, size and stage, news from about the last 12 months, and their own language from mission and values pages.
-- Every fact has a source and a date. Conflicting or old information is flagged.
+- Every fact has a source. State the date when it is there, and date unknown when a date can't be found. Conflicting or old information is flagged.
 - Research adds context only: words not in the posting never become keywords.
 - It researches the company, never individual people.
 

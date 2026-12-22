@@ -208,7 +208,7 @@ export function FitCheck(props: FitCheckProps) {
                       <a href={line.source} className="text-link">
                         {line.sourceTitle || line.source}
                       </a>
-                      {line.date ? ` · ${line.date}` : ""}
+                      {` · ${line.date.trim() || "date unknown"}`}
                     </p>
                   </li>
                 ))}
