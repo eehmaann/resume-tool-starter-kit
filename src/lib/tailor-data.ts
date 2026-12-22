@@ -113,12 +113,44 @@ async function repairedContent(
   content: TailoredContent,
 ) {
   const repaired = repairContent(content);
+  const filled = await fillJobContext(supabase, userId, resumeId, repaired.content);
 
-  if (repaired.changed) {
-    await supabase.from("tailored_resumes").update({ content: repaired.content }).eq("id", resumeId).eq("user_id", userId);
+  if (repaired.changed || filled.changed) {
+    await supabase.from("tailored_resumes").update({ content: filled.content }).eq("id", resumeId).eq("user_id", userId);
   }
 
-  return repaired.content;
+  return filled.content;
+}
+
+async function fillJobContext(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  resumeId: string,
+  content: TailoredContent,
+) {
+  const missing = content.jobs.filter((job) => typeof job.context !== "string");
+
+  if (missing.length === 0) {
+    return { content, changed: false };
+  }
+
+  const resume = await supabase.from("tailored_resumes").select("master_id").eq("id", resumeId).eq("user_id", userId).maybeSingle();
+  const masterId = resume.data?.master_id;
+  const jobs = masterId
+    ? await supabase.from("jobs").select("id, company_context").eq("master_id", masterId).eq("user_id", userId)
+    : { data: [] };
+  const contextById = new Map((jobs.data ?? []).map((job) => [job.id, job.company_context ?? ""]));
+
+  return {
+    changed: true,
+    content: {
+      ...content,
+      jobs: content.jobs.map((job) => ({
+        ...job,
+        context: typeof job.context === "string" ? job.context : (contextById.get(job.id) ?? ""),
+      })),
+    },
+  };
 }
 
 function isRunState(value: unknown): value is RunState {

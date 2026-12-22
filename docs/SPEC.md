@@ -55,11 +55,12 @@ Use Next.js with TypeScript on the front and back end, Supabase for the database
 | Reading job links             | Server-side fetch plus Mozilla Readability                                                                                                                          | Pulls the posting text from a page and reports what it could and couldn't read                                                                                                                               |
 | Reading uploads               | A PDF text library and Mammoth for Word files                                                                                                                       | Text out of PDF and Word; wording kept exactly                                                                                                                                                               |
 | Word export                   | The `docx` npm package                                                                                                                                              | Builds the resume layout with alignment and tab stops, no tables                                                                                                                                             |
+| PDF export                    | The `pdf-lib` npm package                                                                                                                                           | Builds a text PDF in the same order as Word, no tables                                                                                                                                                       |
 | Data checks                   | Zod                                                                                                                                                                 | Checks every AI answer against a schema before it's saved                                                                                                                                                    |
 | Tests                         | Vitest                                                                                                                                                              | The rule checks are plain functions with clear right answers, so they're easy to test                                                                                                                        |
 | Hosting                       | Vercel                                                                                                                                                              | Made for Next.js; preview links for every change                                                                                                                                                             |
 
-PDF export is its own task (see Open decisions), because the ATS-readable format still needs to be designed from the Jordan Alvarez sample.
+PDF export is a text PDF in the same order as Word. Job context sits under the company name, before the bullets, in smaller muted type.
 
 **Rules in code, judgment in the model.** Anything with a clear right answer is plain TypeScript, not a prompt: impossible percentages, round-number detection, accomplishment counts, the 10-year window, bullet limits per job, number style, fit tiers and score totals. The person's chosen model handles what needs judgment: matching accomplishment types, spotting unclear terms, sorting a posting into skills and themes, and writing. This keeps the strict rules strict and makes them testable.
 
@@ -87,7 +88,7 @@ One person owns everything they make, and every table carries `user_id` with a r
 |--------------------|--------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
 | `job_profiles`     | source_url, source_text, read_status, company, title, req_number, skills, themes, seniority, likely_problems, company_research | `read_status`: full, partial, unreadable, wrong page. Research facts each carry a source and date |
 | `fit_checks`       | job_profile_id, master_id, tier, must_haves_missing, must_haves_covered_pct, level_note, field_note, reason                    | `reason`: the answer to "what's drawing you to this role" on a weaker fit                         |
-| `tailored_resumes` | master_id, job_profile_id, name, status, summary, strengths, content, score, ats_pct, remaining, provider, model, created_at   | `content` is the resume's own copy of jobs, adapted bullets, skills and education                 |
+| `tailored_resumes` | master_id, job_profile_id, name, status, summary, strengths, content, score, ats_pct, remaining, provider, model, created_at   | `content` is the resume's own copy of jobs, company context, adapted bullets, skills and education. Later master edits do not rewrite a tailored resume that already has its own context |
 | `tailoring_runs`   | tailored_resume_id, stage, round, area_scores, state, provider, model                                                          | Feeds the Tailoring in progress screen                                                            |
 
 **Conversations and settings**
@@ -315,11 +316,11 @@ There are 10 phases, each ending with something you can click through. The AI co
 
 ### Phase 9: Export
 
-    Build Download as Word with the docx package, matching the Jordan Alvarez sample: alignment, tab stops and paragraph borders, no tables. Leave Download PDF disabled with a note until the PDF format is decided.
+    Build Download as Word with the docx package, matching the Jordan Alvarez sample: alignment, tab stops and paragraph borders, no tables. Build Download PDF as a text PDF with pdf-lib, in the same order as Word, no tables. Tailored jobs include company context under the company name, before the bullets, less emphasized than the bullets.
 
 - [ ] The Word file opens cleanly in Word and Google Docs
 
-- [ ] An ATS text extract of the file reads in the right order
+- [ ] An ATS text extract of the Word and PDF files reads in the right order
 
 ## Open decisions
 
@@ -333,6 +334,6 @@ None of these blocks Phase 0. Each is needed by the phase named, so settle it be
 | The default master resume can't be deleted until another is set as default  | Phase 2                    | Yes                                                                                      |
 | Deleting a tailored resume lowers the totals on Home                        | Phase 8                    | Yes                                                                                      |
 | What job tracking includes beyond status (dates applied, notes)             | Phase 8                    | Status and date created only                                                             |
-| ATS-readable PDF format                                                     | Phase 9                    | Word export first; PDF follows its own design task                                       |
+| ATS-readable PDF format                                                     | Phase 9                    | Text PDF with pdf-lib, same order as Word, no tables                                     |
 | Which providers to test and list first in AI settings                       | Phase 1                    | Any provider the Vercel AI SDK supports with structured output; tested with at least two |
 | Phone layouts                                                               | After Phase 9              | Desktop only                                                                             |

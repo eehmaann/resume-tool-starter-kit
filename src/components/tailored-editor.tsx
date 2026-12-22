@@ -23,6 +23,7 @@ export type EditorJob = {
   id: string;
   title: string;
   company: string;
+  context: string;
   dates: string;
   bullets: EditorBullet[];
 };
@@ -163,9 +164,9 @@ export function TailoredEditor({
         <a href={`/resumes/${resumeId}/download`} className={buttonClassName("secondary")}>
           Download as Word
         </a>
-        <button type="button" disabled className={buttonClassName("secondary")} title="PDF export comes later. The PDF format is not decided yet.">
+        <a href={`/resumes/${resumeId}/download/pdf`} className={buttonClassName("secondary")}>
           Download PDF
-        </button>
+        </a>
         <Link href={`/resumes/${resumeId}/strengths`} className={buttonClassName("secondary")}>
           Choose strengths
         </Link>
@@ -240,6 +241,7 @@ export function TailoredEditor({
                     {job.dates ? <p className="shrink-0 text-sm text-muted">{job.dates}</p> : null}
                   </div>
                   {job.company ? <p className="text-sm italic text-muted">{job.company}</p> : null}
+                  {job.context ? <p className="mt-1 text-xs text-muted">{job.context}</p> : null}
                   <ul className="mt-2 list-disc pl-5">
                     {job.bullets.map((bullet) => {
                       const text = current.bullets[bullet.id] ?? bullet.text;

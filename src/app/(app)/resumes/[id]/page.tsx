@@ -87,6 +87,7 @@ async function ResumeContent({
           id: job.id,
           title: job.title,
           company: job.company,
+          context: job.context ?? "",
           dates: monthSpan(job.startDate, job.endDate, job.isCurrent),
           bullets: job.bullets.map((bullet) => ({
             id: bullet.id,

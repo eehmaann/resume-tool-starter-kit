@@ -22,6 +22,7 @@ const RIGHT_TAB = 10800;
 export type ResumeDocxJob = {
   title: string;
   company: string;
+  context: string;
   dates: string;
   bullets: string[];
 };
@@ -48,11 +49,11 @@ export type ResumeDocxInput = {
   education: ResumeDocxEducation[];
 };
 
-export function resumeFileName(name: string, role: string) {
+export function resumeFileName(name: string, role: string, extension = "docx") {
   const base = [name.trim(), role.trim()].filter(Boolean).join(" - ") || "Tailored resume";
   const safe = base.replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
 
-  return `${safe || "Tailored resume"}.docx`;
+  return `${safe || "Tailored resume"}.${extension}`;
 }
 
 export async function buildResumeDocx(input: ResumeDocxInput) {
@@ -178,6 +179,15 @@ function pushJobs(paragraphs: Paragraph[], title: string, jobs: ResumeDocxJob[])
         new Paragraph({
           spacing: { before: 0, line: 276, lineRule: LineRuleType.AUTO },
           children: [run(job.company.trim(), { italics: true, bold: false, size: 20, color: "434343" })],
+        }),
+      );
+    }
+
+    if (job.context.trim()) {
+      paragraphs.push(
+        new Paragraph({
+          spacing: { before: 40, line: 240, lineRule: LineRuleType.AUTO },
+          children: [run(job.context.trim(), { italics: false, bold: false, size: 18, color: "666666" })],
         }),
       );
     }

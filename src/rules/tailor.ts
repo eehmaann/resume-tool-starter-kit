@@ -15,6 +15,7 @@ export type SourceJob = {
   isCurrent: boolean;
   kind: "job" | "volunteer" | "project" | "research";
   hasExternalClient: boolean;
+  companyContext?: string;
 };
 
 export type SourceBullet = {

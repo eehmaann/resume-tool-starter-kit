@@ -51,10 +51,11 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   });
 }
 
-function toJob(job: { title: string; company: string; startDate: string | null; endDate: string | null; isCurrent: boolean; bullets: { text: string }[] }) {
+function toJob(job: { title: string; company: string; context?: string; startDate: string | null; endDate: string | null; isCurrent: boolean; bullets: { text: string }[] }) {
   return {
     title: job.title,
     company: job.company,
+    context: job.context ?? "",
     dates: monthSpan(job.startDate, job.endDate, job.isCurrent),
     bullets: job.bullets.map((bullet) => bullet.text),
   };

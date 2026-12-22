@@ -491,7 +491,7 @@ The agent estimates how well the tailored resume matches a keyword search, with 
 - **No stuffing:** the 1–3 uses per skill limit still applies, and no hidden text.
 - **Runs inside the evaluation rounds,** which work toward 80%. If it can't be reached because the missing skills aren't in the master resume, the user sees the match % and the missing skills under what remains.
 
-Whether an ATS can read the file (headings, columns, tables, text-based PDF) is handled with the PDF format.
+The Word and PDF files are text, with headings and no tables or columns, so an ATS can read them in order. Each tailored job shows its company context under the company name, before the bullets, less emphasized than the bullets.
 
 ### Evaluate and iterate
 
@@ -689,5 +689,5 @@ Captured December 4, 2026 from the wireframes, with sample data.
 
 ## Next steps
 
-- [ ] ATS-readable PDF format and export, as a separate task, based on the Jordan Alvarez sample. Layout is done through alignment (margins, right-aligned tab stops, paragraph rules), never tables. Screens: how notes, approvals and the check on open avoid overwhelming the user. Tailoring rules are complete.
+- [x] ATS-readable PDF format and export, based on the Jordan Alvarez sample. Layout is done through alignment (margins, right-aligned dates, paragraph rules), never tables. Screens: how notes, approvals and the check on open avoid overwhelming the user. Tailoring rules are complete.
 - [ ] Saving rules and sign-on: unique user accounts, and what job tracking includes (for example application status and dates).

@@ -13,7 +13,7 @@ Desktop only. Sample data is the fictional Jordan Alvarez resume in `docs/sample
 - **Tailoring.** The agent picks and orders bullets, writes a three-sentence summary from the chosen patterns, and records each stage. The master resume is not changed.
 - **Summary.** Written in the voice of a professional resume writer: confident, specific, and plain. It starts with the job title and states the work. It does not describe the resume or narrate the career. Choose up to three patterns on Choose strengths, then rewrite. A pattern has to show up in more than one bullet. A general word such as "fluency" is left off. The last sentence keeps one or two results copied from the master resume.
 - **Score.** The tailored resume has a score out of 100. **Recheck score** scores the resume as it is. **Use this** applies a score note to that tailored resume: its summary, the order of its bullets, or a bullet already on it. A note can include an optional detail. Neither action changes the master resume.
-- **Export.** Download as Word. Download PDF stays disabled until the PDF format is decided.
+- **Export.** Download as Word or Download PDF. Both are text files in the same order: name, title, summary, contact, jobs, skills, education. Each job shows its company context under the company name, before the bullets, in quieter type. No tables.
 
 ## Docs
 
@@ -47,5 +47,4 @@ The app is at `http://localhost:3000`. `npm test` runs the rule checks. `npm run
 
 - The app name.
 - Brainstorm.
-- An ATS-readable PDF. Word export is the download that works.
 - Phone layouts.

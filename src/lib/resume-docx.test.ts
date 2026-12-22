@@ -14,6 +14,7 @@ const sample: ResumeDocxInput = {
     {
       title: "Lead Product Designer",
       company: "Fernway Health",
+      context: "Clinical scheduling for hospital staff.",
       dates: "March 2022 – January 2025",
       bullets: ["Redesigned clinic onboarding and cut setup time by 75%."],
     },
@@ -22,6 +23,7 @@ const sample: ResumeDocxInput = {
     {
       title: "UX Designer and Researcher",
       company: "Independent Projects",
+      context: "",
       dates: "February 2025 – Present",
       bullets: ["Designed and shipped an AI-assisted meal-planning app in two weeks."],
     },
@@ -66,7 +68,8 @@ describe("Word resume", () => {
     expect(text.indexOf("Product designer who")).toBeLessThan(text.indexOf("LinkedIn Profile"));
     expect(text.indexOf("LinkedIn Profile")).toBeLessThan(text.indexOf("EXPERIENCE"));
     expect(text.indexOf("EXPERIENCE")).toBeLessThan(text.indexOf("Fernway Health"));
-    expect(text.indexOf("Fernway Health")).toBeLessThan(text.indexOf("cut setup time by 75%"));
+    expect(text.indexOf("Fernway Health")).toBeLessThan(text.indexOf("Clinical scheduling for hospital staff."));
+    expect(text.indexOf("Clinical scheduling for hospital staff.")).toBeLessThan(text.indexOf("cut setup time by 75%"));
     expect(text.indexOf("75%")).toBeLessThan(text.indexOf("ADDITIONAL EXPERIENCE"));
     expect(text.indexOf("ADDITIONAL EXPERIENCE")).toBeLessThan(text.indexOf("SKILLS"));
     expect(text.indexOf("SKILLS")).toBeLessThan(text.indexOf("Usability testing"));

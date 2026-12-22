@@ -13,6 +13,7 @@ alwaysApply: true
 - Zod for every model answer and every form
 - Vitest for tests
 - `docx` npm package for Word export
+- `pdf-lib` npm package for PDF export
 
 Don't add other libraries without asking first and saying why.
 

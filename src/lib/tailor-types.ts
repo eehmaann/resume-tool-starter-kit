@@ -21,6 +21,7 @@ export type TailoredJob = {
   endDate: string | null;
   isCurrent: boolean;
   section: TailorSection;
+  context: string;
   bullets: TailoredBullet[];
 };
 

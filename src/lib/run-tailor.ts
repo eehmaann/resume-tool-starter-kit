@@ -271,6 +271,7 @@ async function pickStage(
       endDate: job.endDate,
       isCurrent: job.isCurrent,
       section: job.section,
+      context: job.companyContext?.trim() ?? "",
       bullets: job.bullets.map((bullet, index) => ({
         id: bullet.id,
         sourceText: bullet.text,
@@ -1324,7 +1325,8 @@ function masterDocument(loaded: Bundle) {
   return [
     ...loaded.jobs.map((job) => {
       const bullets = loaded.bullets.filter((bullet) => bullet.jobId === job.id).map((bullet) => `- ${bullet.text}`);
-      return `${job.title}, ${job.company}${job.startDate ? `, ${job.startDate}` : ""}${job.isCurrent ? ", current" : job.endDate ? `, ended ${job.endDate}` : ""}\n${bullets.join("\n")}`;
+      const context = job.companyContext?.trim() ? `\n${job.companyContext.trim()}` : "";
+      return `${job.title}, ${job.company}${job.startDate ? `, ${job.startDate}` : ""}${job.isCurrent ? ", current" : job.endDate ? `, ended ${job.endDate}` : ""}${context}\n${bullets.join("\n")}`;
     }),
     `Skills: ${loaded.skillNames.join(", ")}`,
     ...loaded.education.map((item) => {
@@ -1337,7 +1339,7 @@ function masterDocument(loaded: Bundle) {
 function tailoredDocument(summary: string, content: TailoredContent) {
   return [
     `Summary: ${summary}`,
-    ...content.jobs.map((job) => `${job.title}, ${job.company}\n${job.bullets.map((bullet) => `- ${bullet.text}`).join("\n")}`),
+    ...content.jobs.map((job) => `${job.title}, ${job.company}${job.context?.trim() ? `\n${job.context.trim()}` : ""}\n${job.bullets.map((bullet) => `- ${bullet.text}`).join("\n")}`),
     `Skills: ${content.skills.flatMap((group) => group.names).join(", ")}`,
     ...content.education.map((item) => {
       const lines = item.bullets.map((bullet) => `- ${bullet.text}`);
@@ -1413,7 +1415,7 @@ async function loadBundle(admin: ReturnType<typeof createAdminClient>, userId: s
   const profileId = String(resume.data.job_profile_id);
   const [profile, jobs, education, skills] = await Promise.all([
     admin.from("job_profiles").select("*").eq("id", profileId).eq("user_id", userId).maybeSingle(),
-    admin.from("jobs").select("id, company, title, start_date, end_date, is_current, kind, has_external_client").eq("master_id", masterId).eq("user_id", userId),
+    admin.from("jobs").select("id, company, title, company_context, start_date, end_date, is_current, kind, has_external_client").eq("master_id", masterId).eq("user_id", userId),
     admin.from("education").select("id, school, degree, field, certifications, position").eq("master_id", masterId).eq("user_id", userId).order("position"),
     admin.from("skills").select("name").eq("master_id", masterId).eq("user_id", userId),
   ]);
@@ -1447,6 +1449,7 @@ async function loadBundle(admin: ReturnType<typeof createAdminClient>, userId: s
       isCurrent: Boolean(job.is_current),
       kind: job.kind === "volunteer" || job.kind === "project" || job.kind === "research" ? job.kind : "job",
       hasExternalClient: Boolean(job.has_external_client),
+      companyContext: job.company_context ?? "",
     })),
     bullets,
     education: (education.data ?? []).map((item) => ({
