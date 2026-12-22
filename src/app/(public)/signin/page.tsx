@@ -3,7 +3,7 @@ import { SignInForm } from "@/components/sign-in-form";
 import { firstParam, safeNextPath } from "@/lib/paths";
 
 export const metadata = {
-  title: "Sign in · [App name]",
+  title: "Sign in · CBI",
 };
 
 export default function SignInPage(props: {

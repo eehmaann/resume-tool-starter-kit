@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { TestBench } from "@/components/test-bench";
 
 export const metadata = {
-  title: "Test bench · [App name]",
+  title: "Test bench · CBI",
 };
 
 export default function TestBenchPage() {

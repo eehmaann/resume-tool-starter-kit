@@ -6,7 +6,7 @@ import { getSignedInUser } from "@/lib/auth";
 import { getAiSettings } from "@/lib/ai-settings";
 
 export const metadata = {
-  title: "AI settings · [App name]",
+  title: "AI settings · CBI",
 };
 
 export default function AiSettingsPage() {
@@ -36,7 +36,7 @@ async function AiSettingsContent() {
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">AI settings</h1>
       <p className="mt-2 max-w-xl text-sm text-muted">
-        [App name] uses your own AI account. You choose the model, and your provider bills you for
+        CBI uses your own AI account. You choose the model, and your provider bills you for
         what you use. Your key is stored encrypted and is never shown again after you save it.
       </p>
       {settings?.connectedLabel ? (

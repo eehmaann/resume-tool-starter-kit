@@ -9,7 +9,7 @@ import { loadTailored } from "@/lib/tailor-data";
 import { tailorStageOrder, type RunRound } from "@/lib/tailor-types";
 
 export const metadata = {
-  title: "Tailoring · [App name]",
+  title: "Tailoring · CBI",
 };
 
 const pendingDetail: Record<string, string> = {

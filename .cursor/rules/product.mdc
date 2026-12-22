@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Product
 
-[App name] is a resume tool with an AI agent. People build one or more **master resumes** (every job and accomplishment they have), then create **tailored resumes** for specific job descriptions. The agent coaches; the person decides. It is honest, encouraging and brainstorming in tone, never salesy.
+CBI is a resume tool with an AI agent. People build one or more **master resumes** (every job and accomplishment they have), then create **tailored resumes** for specific job descriptions. The agent coaches; the person decides. It is honest, encouraging and brainstorming in tone, never salesy.
 
 The full spec is in `docs/SPEC.md` and the full product rules in `docs/RULES.md`. Mockups are in `docs/mockups/`. When a mockup and this file disagree, ask.
 

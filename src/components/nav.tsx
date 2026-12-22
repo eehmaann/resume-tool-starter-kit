@@ -27,7 +27,7 @@ export function Nav({ initials }: { initials: string }) {
           href="/"
           className="inline-flex min-h-11 items-center text-sm font-semibold text-ink"
         >
-          [App name]
+          CBI
         </Link>
         <nav aria-label="Main" className="flex items-center gap-1">
           {links.map((link) => {

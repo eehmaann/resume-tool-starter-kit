@@ -1,6 +1,6 @@
-# [App name]
+# CBI
 
-A resume tool with an AI agent. A person keeps one or more **master resumes** (every job and accomplishment), then creates a **tailored resume** for one job description. The agent coaches. The person decides. The app name is still the placeholder `[App name]`.
+A resume tool with an AI agent. A person keeps one or more **master resumes** (every job and accomplishment), then creates a **tailored resume** for one job description. The agent coaches. The person decides.
 
 Desktop only. Sample data is the fictional Jordan Alvarez resume in `docs/samples/`.
 
@@ -45,6 +45,5 @@ The app is at `http://localhost:3000`. `npm test` runs the rule checks. `npm run
 
 ## Still open
 
-- The app name.
 - Brainstorm.
 - Phone layouts.

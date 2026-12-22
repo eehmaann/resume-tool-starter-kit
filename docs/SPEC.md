@@ -1,4 +1,4 @@
-# \[App name\] build spec for Cursor
+# CBI build spec for Cursor
 
 Dec 4, 2026 · @Phoenix Ehmann
 
@@ -328,7 +328,7 @@ None of these blocks Phase 0. Each is needed by the phase named, so settle it be
 
 | Decision                                                                    | Needed by                  | Current assumption                                                                       |
 |-----------------------------------------------------------------------------|----------------------------|------------------------------------------------------------------------------------------|
-| App name                                                                    | Phase 0 (can change later) | "\[App name\]" placeholder                                                               |
+| App name                                                                    | Phase 0 (can change later) | CBI                                                                                      |
 | Sign-in method: email and password, Google, LinkedIn, or a mix              | Phase 1                    | Email and password                                                                       |
 | Tailored resumes keep their own copy when a job or master resume is deleted | Phase 2                    | Yes                                                                                      |
 | The default master resume can't be deleted until another is set as default  | Phase 2                    | Yes                                                                                      |

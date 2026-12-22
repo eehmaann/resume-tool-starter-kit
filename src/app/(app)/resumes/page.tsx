@@ -9,7 +9,7 @@ import { firstParam } from "@/lib/paths";
 import { applicationStatuses, createdLabel, isApplicationStatus, jobsApplied, pageSlice, type ApplicationStatus } from "@/rules/tracking";
 
 export const metadata = {
-  title: "Tailored resumes · [App name]",
+  title: "Tailored resumes · CBI",
 };
 
 export default function TailoredResumesPage(props: {

@@ -6,7 +6,7 @@ import { jobProfilesSetupMessage } from "@/lib/database-setup";
 import { loadJobProfile } from "@/lib/job-data";
 
 export const metadata = {
-  title: "Job profile · [App name]",
+  title: "Job profile · CBI",
 };
 
 export default function JobProfilePage(props: { params: Promise<{ profileId: string }> }) {

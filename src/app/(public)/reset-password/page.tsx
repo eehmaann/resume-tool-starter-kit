@@ -3,7 +3,7 @@ import { ResetPasswordForm } from "@/components/reset-password-form";
 import { getSignedInUser } from "@/lib/auth";
 
 export const metadata = {
-  title: "Reset password · [App name]",
+  title: "Reset password · CBI",
 };
 
 export default function ResetPasswordPage() {

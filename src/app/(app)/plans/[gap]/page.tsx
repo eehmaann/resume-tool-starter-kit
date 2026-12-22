@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { homeRecurringGaps } from "@/rules/tracking";
 
 export const metadata = {
-  title: "Form a plan · [App name]",
+  title: "Form a plan · CBI",
 };
 
 export default function PlanPage(props: { params: Promise<{ gap: string }> }) {

@@ -6,7 +6,7 @@ import { getSignedInUser } from "@/lib/auth";
 import { jobProfilesSetupMessage, tailoredSetupMessage } from "@/lib/database-setup";
 
 export const metadata = {
-  title: "Tailoring · [App name]",
+  title: "Tailoring · CBI",
 };
 
 export default function TailorPage(props: { params: Promise<{ profileId: string }> }) {

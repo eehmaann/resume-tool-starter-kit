@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { TargetProfile } from "@/rules/job-profile";
 
 export const metadata = {
-  title: "Set a target · [App name]",
+  title: "Set a target · CBI",
 };
 
 export default function TargetPage(props: { params: Promise<{ id: string }> }) {

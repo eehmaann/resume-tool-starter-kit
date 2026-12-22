@@ -3,7 +3,7 @@ import { TalkThrough } from "@/components/master/talk-through";
 import { getTalkPage } from "@/app/(app)/master/check-actions";
 
 export const metadata = {
-  title: "Talk it through · [App name]",
+  title: "Talk it through · CBI",
 };
 
 export default function TalkPage(props: { params: Promise<{ bulletId: string }> }) {

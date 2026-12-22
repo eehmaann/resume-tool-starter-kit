@@ -11,7 +11,7 @@ import { getProfile, type Profile } from "@/lib/profile";
 import { redirect } from "next/navigation";
 
 export const metadata = {
-  title: "Account · [App name]",
+  title: "Account · CBI",
 };
 
 export default function AccountPage() {

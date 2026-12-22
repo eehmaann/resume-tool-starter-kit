@@ -7,7 +7,7 @@ import { loadMasterChoices } from "@/lib/job-data";
 import { getAiSettings } from "@/lib/ai-settings";
 
 export const metadata = {
-  title: "Create tailored resume · [App name]",
+  title: "Create tailored resume · CBI",
 };
 
 export default function CreateTailoredPage() {

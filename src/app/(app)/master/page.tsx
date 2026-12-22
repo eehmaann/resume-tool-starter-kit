@@ -8,7 +8,7 @@ import { loadMaster } from "@/lib/master-data";
 import { firstParam } from "@/lib/paths";
 
 export const metadata = {
-  title: "Background · [App name]",
+  title: "Background · CBI",
 };
 
 export default function MasterPage(props: {

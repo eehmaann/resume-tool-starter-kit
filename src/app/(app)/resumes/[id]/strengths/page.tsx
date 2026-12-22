@@ -8,7 +8,7 @@ import { loadTailored } from "@/lib/tailor-data";
 import { isPatternStrength, isVaguePatternName, resumePatterns } from "@/rules/tailor";
 
 export const metadata = {
-  title: "Choose strengths · [App name]",
+  title: "Choose strengths · CBI",
 };
 
 export default function StrengthsPage(props: { params: Promise<{ id: string }> }) {

@@ -7,7 +7,7 @@ import { getSignedInUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
-  title: "Review your upload · [App name]",
+  title: "Review your upload · CBI",
 };
 
 export default function UploadReviewPage(props: { params: Promise<{ id: string; uploadId: string }> }) {

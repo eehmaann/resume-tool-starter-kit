@@ -1,7 +1,7 @@
 import { SignUpForm } from "@/components/sign-up-form";
 
 export const metadata = {
-  title: "Create account · [App name]",
+  title: "Create account · CBI",
 };
 
 export default function SignUpPage() {

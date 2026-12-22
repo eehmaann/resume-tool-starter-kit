@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { applicationStatuses, createdLabel, dayLabel, homeRecurringGaps, jobsApplied } from "@/rules/tracking";
 
 export const metadata = {
-  title: "Home · [App name]",
+  title: "Home · CBI",
 };
 
 export default function HomePage() {

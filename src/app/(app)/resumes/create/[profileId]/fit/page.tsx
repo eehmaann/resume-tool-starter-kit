@@ -10,7 +10,7 @@ import { runFit } from "@/lib/run-fit";
 import type { ReadStatus } from "@/rules/read-posting";
 
 export const metadata = {
-  title: "Fit check · [App name]",
+  title: "Fit check · CBI",
 };
 
 export default function FitPage(props: { params: Promise<{ profileId: string }> }) {

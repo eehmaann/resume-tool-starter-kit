@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "[App name]",
+  title: "CBI",
   description:
     "A resume tool. People build master resumes, then create tailored resumes for specific job descriptions.",
 };

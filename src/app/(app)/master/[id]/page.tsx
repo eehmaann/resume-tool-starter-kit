@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { MasterContent } from "@/app/(app)/master/page";
 
 export const metadata = {
-  title: "Background · [App name]",
+  title: "Background · CBI",
 };
 
 export default function MasterByIdPage(props: {

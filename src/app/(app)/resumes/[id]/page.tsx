@@ -11,7 +11,7 @@ import { readingAreas } from "@/rules/tailor";
 import { createdLabel, monthSpan } from "@/rules/tracking";
 
 export const metadata = {
-  title: "Tailored resume · [App name]",
+  title: "Tailored resume · CBI",
 };
 
 export default function ResumePage(props: {
